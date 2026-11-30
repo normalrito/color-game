@@ -1,4 +1,13 @@
+@font-face {
+  font-family: "Jua Heading";
+  src: url("assets/jua-heading.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
+  --body-font: "Arial Rounded MT Bold", "Segoe UI", "Noto Sans KR", Arial, sans-serif;
   --ink: #1d2433;
   --muted: #5f6b7a;
   --paper: #fffdf7;
@@ -19,8 +28,7 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   color: var(--ink);
-  font-family:
-    "Arial Rounded MT Bold", "Segoe UI", "Noto Sans KR", Arial, sans-serif;
+  font-family: var(--body-font);
   background:
     linear-gradient(90deg, rgba(31, 122, 224, 0.08) 0 1px, transparent 1px 100%),
     linear-gradient(rgba(244, 183, 64, 0.09) 0 1px, transparent 1px 100%),
@@ -53,6 +61,12 @@ button {
   margin: 0;
   font-size: clamp(3rem, 10vw, 7.5rem);
   line-height: 1.02;
+}
+
+.title-wordmark,
+.menu-screen h1 {
+  font-family: "Jua Heading", var(--body-font);
+  font-weight: 400;
 }
 
 .title-wordmark {
@@ -606,17 +620,20 @@ h1 {
 }
 
 .stage[data-game="catchMouse"] {
-  --mouse-lane-size: 50px;
-  --mouse-lane-gap: 6px;
-  --mouse-width: 106px;
+  --mouse-board-columns: 4;
+  --mouse-rows: var(--mouse-rows-narrow, 3);
+  --mouse-zone-min: 66px;
+  --mouse-zone-size: clamp(var(--mouse-zone-min), calc((100cqh - 222px) / var(--mouse-rows)), 116px);
+  --mouse-zone-gap: 6px;
+  --mouse-height: 56px;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
-  min-height: max(305px, calc(156px + var(--mouse-lane-count, 2) * (var(--mouse-lane-size) + var(--mouse-lane-gap))));
+  min-height: max(330px, calc(188px + var(--mouse-rows) * (var(--mouse-zone-min) + var(--mouse-zone-gap))));
 }
 
 .target-card.mouse-card {
-  width: min(196px, max(142px, 33cqh));
-  aspect-ratio: 1.8;
+  width: min(216px, max(148px, 33cqh));
+  aspect-ratio: 2;
 }
 
 .mouse-sample {
@@ -628,7 +645,7 @@ h1 {
 
 .mouse-art {
   display: block;
-  /* A dark outline makes the pale coats visible on light lanes. */
+  /* Keep pale coats distinct from the play area. */
   stroke: #202b3d;
   stroke-width: 3.3;
   stroke-linecap: round;
@@ -693,41 +710,54 @@ h1 {
 }
 
 .stage[data-game="catchMouse"] .choices {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: var(--mouse-lane-size);
-  gap: var(--mouse-lane-gap);
-  width: min(100%, 420px);
-  justify-self: center;
-}
-
-.mouse-lane {
-  position: relative;
-  min-width: calc(var(--mouse-width) + 8px);
+  grid-template-columns: repeat(var(--mouse-board-columns), minmax(0, 1fr));
+  grid-auto-rows: var(--mouse-zone-size);
+  gap: var(--mouse-zone-gap);
+  width: min(100%, 540px);
+  padding: 8px;
   border: 1px solid #c8d9d0;
   border-radius: 8px;
   background: #edf5ee;
+  justify-self: center;
+}
+
+.mouse-zone {
+  position: relative;
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.mouse-zone:nth-child(odd):last-child {
+  grid-column: 2 / span 2;
 }
 
 .mouse-choice {
+  --mouse-width: min(112px, calc(100% - 8px));
+  --mouse-run-x: calc(100% - var(--mouse-width));
+  --mouse-run-y: calc(100% - var(--mouse-height));
   position: absolute;
   top: 0;
-  left: 3px;
+  left: 0;
   display: grid;
   place-items: center;
   width: var(--mouse-width);
-  height: 100%;
-  padding: 0 8px;
+  height: var(--mouse-height);
+  padding: 0 4px;
   border: 2px solid transparent;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
-  animation: mouse-walk 10s var(--mouse-delay, 0s) ease-in-out infinite alternate;
+  animation: mouse-wander 15s var(--mouse-delay, 0s) ease-in-out infinite;
 }
 
 .mouse-choice .mouse-art {
-  width: 84px;
+  width: 100%;
   height: 100%;
+}
+
+.mouse-zone:nth-child(even) .mouse-choice {
+  animation-direction: reverse;
 }
 
 .mouse-still .mouse-choice,
@@ -767,13 +797,25 @@ h1 {
   outline-offset: -3px;
 }
 
-@keyframes mouse-walk {
-  0%, 16% {
-    left: 3px;
+@keyframes mouse-wander {
+  0%, 7%, 100% {
+    left: calc(var(--mouse-run-x) * 0.08);
+    top: calc(var(--mouse-run-y) * 0.74);
   }
 
-  84%, 100% {
-    left: calc(100% - var(--mouse-width) - 3px);
+  27%, 35% {
+    left: calc(var(--mouse-run-x) * 0.56);
+    top: calc(var(--mouse-run-y) * 0.08);
+  }
+
+  55%, 64% {
+    left: calc(var(--mouse-run-x) * 0.92);
+    top: calc(var(--mouse-run-y) * 0.64);
+  }
+
+  82%, 88% {
+    left: calc(var(--mouse-run-x) * 0.43);
+    top: calc(var(--mouse-run-y) * 0.92);
   }
 }
 
@@ -1052,8 +1094,29 @@ h1 {
   }
 
   .stage[data-game="catchMouse"] {
+    --mouse-zone-min: 64px;
+    --mouse-zone-size: clamp(var(--mouse-zone-min), calc((100cqh - 34px) / var(--mouse-rows)), 136px);
     grid-template-rows: minmax(0, 1fr);
-    min-height: max(176px, calc(var(--mouse-lane-count, 2) * (var(--mouse-lane-size) + var(--mouse-lane-gap))));
+    min-height: max(176px, calc(16px + var(--mouse-rows) * (var(--mouse-zone-min) + var(--mouse-zone-gap))));
+  }
+}
+
+@media (min-width: 820px) and (orientation: landscape) {
+  .stage[data-game="catchMouse"] {
+    --mouse-board-columns: 6;
+    --mouse-rows: var(--mouse-rows-wide, 2);
+  }
+
+  .mouse-zone:nth-child(odd):last-child {
+    grid-column: auto / span 2;
+  }
+
+  .mouse-zone:nth-child(3n + 1):nth-last-child(2) {
+    grid-column: 2 / span 2;
+  }
+
+  .mouse-zone:nth-child(3n + 1):last-child {
+    grid-column: 3 / span 2;
   }
 }
 

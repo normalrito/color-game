@@ -286,7 +286,8 @@ function buildMouseRound() {
   mouseMotion.hidden = false;
   setMouseMotion(state.mouseMoves);
   prompt.textContent = `${mouseName(target)}를 잡아요`;
-  stage.style.setProperty("--mouse-lane-count", state.choiceCount);
+  stage.style.setProperty("--mouse-rows-narrow", Math.ceil(state.choiceCount / 2));
+  stage.style.setProperty("--mouse-rows-wide", Math.ceil(state.choiceCount / 3));
   return shuffle([makeChoice(target, true), ...distractors.map((color) => makeChoice(color, false))]);
 }
 
@@ -423,18 +424,18 @@ function buildRound() {
 }
 
 function renderMouseChoice(choice, index) {
-  const lane = document.createElement("div");
-  lane.className = "mouse-lane";
+  const zone = document.createElement("div");
+  zone.className = "mouse-zone";
   const button = document.createElement("button");
   button.className = "mouse-choice";
   button.type = "button";
   button.style.setProperty("--mouse-color", choice.color.value);
-  button.style.setProperty("--mouse-delay", `-${index * 2}s`);
+  button.style.setProperty("--mouse-delay", `-${index * 2.5}s`);
   button.setAttribute("aria-label", mouseName(choice.color));
   button.append(mouseIcon.content.cloneNode(true));
   button.addEventListener("click", () => checkAnswer(choice, button));
-  lane.append(button);
-  choices.append(lane);
+  zone.append(button);
+  choices.append(zone);
 }
 
 function renderChoices(roundChoices) {
@@ -691,7 +692,7 @@ function minimumChoices() {
 }
 
 function maximumChoices() {
-  return state.game === "catchMouse" ? 4 : colors.length;
+  return state.game === "catchMouse" ? 6 : colors.length;
 }
 
 function updateLevelControls() {
@@ -783,7 +784,8 @@ function goHome() {
 
 function startGame(game) {
   state.game = game;
-  state.choiceCount = state.gameChoiceCounts.get(game) ?? Math.max(2, minimumChoices());
+  const defaultCount = game === "catchMouse" ? 5 : Math.max(2, minimumChoices());
+  state.choiceCount = state.gameChoiceCounts.get(game) ?? defaultCount;
   updateLevelControls();
   state.started = true;
   state.score = 0;
