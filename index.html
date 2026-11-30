@@ -21,7 +21,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.4.2</p>
+      <p class="version">v1.6.2</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -104,6 +104,18 @@
               </span>
               <span>색깔 순서 따라 하기</span>
             </button>
+            <button class="game-select" type="button" data-game="numberOrder">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <rect x="3" y="9" width="28" height="30" rx="5" fill="#e8f2fc" />
+                  <rect x="41" y="9" width="28" height="30" rx="5" fill="#fff0df" />
+                  <path d="m12 19 5-5v19m-5 0h10" stroke="#2167ae" stroke-width="3.5" />
+                  <path d="M49 19c0-7 13-7 13 0 0 5-12 9-13 14h14" stroke="#a64436" stroke-width="3.5" />
+                  <path d="m34 21 4 3-4 3" />
+                </svg>
+              </span>
+              <span>알록달록 숫자 순서</span>
+            </button>
             <button class="game-select" type="button" data-game="sortColors">
               <span class="menu-icon" aria-hidden="true">
                 <svg viewBox="0 0 72 48" focusable="false">
@@ -142,6 +154,27 @@
                 </svg>
               </span>
               <span>과일 칠하기</span>
+            </button>
+            <button class="game-select" type="button" data-game="flowerGarden">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <path d="M35 42V25m0 13c-9 0-14-5-15-10 8 0 13 3 15 10m0 2c10-1 14-5 16-11-8 1-13 4-16 11" fill="#9bdc9a" />
+                  <path d="M29 11c-1-8 11-8 12 0 7-4 13 6 6 10 5 7-5 13-11 7-5 6-15 0-11-7-7-3-3-14 4-10Z" fill="#fa8da8" />
+                  <circle cx="36" cy="19" r="5" fill="#f8d77d" />
+                </svg>
+              </span>
+              <span>톡톡 꽃밭</span>
+            </button>
+            <button class="game-select" type="button" data-game="shadePaint">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <path d="M29 3c-3 5-6 8-6 11a6 6 0 0 0 12 0c0-3-3-6-6-11Z" fill="#ffffff" />
+                  <path d="M44 3c-3 5-6 8-6 11a6 6 0 0 0 12 0c0-3-3-6-6-11Z" fill="#242a34" />
+                  <path d="M17 24h38l-5 18H22Z" fill="#87c4f5" />
+                  <path d="M17 24h38M25 30c4 3 7 3 11 0 4 3 7 3 11 0" />
+                </svg>
+              </span>
+              <span>밝고 어두운 물감</span>
             </button>
           </div>
         </section>
@@ -217,11 +250,22 @@
                 <path class="fruit-fill" d="M27 57h106a53 53 0 0 1-106 0Z" />
                 <path class="fruit-seed" d="m49 71-1 4m17-4-1 4m17-4v4m17-4 1 4m15-4 1 4M64 91l1 4m15-5v4m16-3-1 4" />
               </g>
+              <g data-fruit="watermelon-rind">
+                <path class="fruit-detail" d="M78 40c-2-9 5-17 12-14 6 3 2 9-3 7" />
+                <ellipse class="fruit-fill" cx="80" cy="84" rx="61" ry="45" />
+                <path class="fruit-detail" d="M52 45c-2 15-13 19-13 33 0 14 6 18 5 31M73 40c9 16-7 24-7 40 0 18 10 27 4 47M96 41c-5 13 10 21 10 41 0 13-12 28-6 43M118 51c2 10 12 18 12 34 0 9-6 18-4 25" />
+              </g>
               <g data-fruit="kiwi">
                 <ellipse cx="80" cy="82" rx="58" ry="49" fill="#ae8265" />
                 <ellipse class="fruit-fill" cx="80" cy="80" rx="49" ry="41" />
                 <path d="M67 80c0-8 6-13 13-13s13 5 13 13-6 13-13 13-13-5-13-13Z" fill="#f8f5d4" stroke="none" />
                 <path class="fruit-seed" d="M80 53v4m18 2-2 3m13 6-3 2m5 10h-4m2 12-3-2m-8 11-2-3m-16 9v-4m-18-2 2-3m-13-6 3-2m-5-10h4m-2-12 3 2m8-11 2 3" />
+              </g>
+              <g data-fruit="kiwi-skin">
+                <g transform="rotate(-17 80 82)">
+                  <ellipse class="fruit-fill" cx="80" cy="82" rx="59" ry="41" />
+                  <path class="fruit-detail" d="m45 62 4-3m15-4 4-2m16 2 4-2m15 7 4-2m12 12 4-1M37 80l4-2m14 1 4-3m14 1 4-3m13 4 4-2m14 5 4-2m13 6 4-2M46 98l4-2m15 5 4-2m14 2 4-3m14 1 4-2m12 2 4-2m-49 17 4-2m15 0 4-2" />
+                </g>
               </g>
               <g data-fruit="grape">
                 <path class="fruit-leaf" d="M81 44c-22 1-32-11-32-26l12 3c18-10 28-4 29 14 6-7 13-9 19-9 2 11-10 21-28 18Z" />
@@ -270,6 +314,20 @@
               </g>
             </svg>
           </div>
+          <ol id="numberFlow" class="number-flow" aria-label="색깔 숫자 순서" hidden></ol>
+          <div id="flowerBed" class="flower-bed" role="group" aria-label="꽃 세 송이" hidden></div>
+          <div id="paintBowl" class="paint-bowl" hidden>
+            <svg viewBox="0 0 200 138" aria-hidden="true">
+              <ellipse cx="100" cy="121" rx="74" ry="10" fill="#263444" opacity=".12" />
+              <path d="M18 57h164c-6 40-31 61-82 61S24 97 18 57Z" fill="#e5edf5" />
+              <ellipse cx="100" cy="57" rx="82" ry="32" fill="#f7fbff" />
+              <ellipse id="bowlPaint" cx="100" cy="58" rx="73" ry="24" />
+              <path d="M59 52c9-5 24-8 40-8" fill="none" stroke="#fff" stroke-opacity=".76" stroke-linecap="round" />
+              <path d="M39 86c7 9 16 14 27 18" fill="none" stroke="#acbfd3" stroke-linecap="round" />
+              <ellipse class="paint-ripple" cx="100" cy="58" rx="32" ry="10" fill="none" stroke="#fff" stroke-width="2" />
+              <path class="falling-paint-drop" d="M100 38c-4 7-9 12-9 17a9 9 0 0 0 18 0c0-5-5-10-9-17Z" stroke="#263444" stroke-width="1.5" />
+            </svg>
+          </div>
           <div class="target-meta">
             <p id="targetName" class="target-name">빨간색</p>
             <button id="sequenceToggle" class="tool-button" type="button" aria-label="색 순서 숨기기" aria-pressed="false" title="색 순서 숨기기" hidden>
@@ -285,6 +343,7 @@
               <output id="mouseSpeedValue" for="mouseSpeed" aria-hidden="true">2</output>
             </div>
           </div>
+          <div id="paintBaseChoices" class="paint-base-choices" role="group" aria-label="기본 물감 색" hidden></div>
         </div>
 
         <div id="choices" class="choices" role="group" aria-label="색깔 선택"></div>
@@ -299,7 +358,7 @@
           -
         </button>
         <div class="level">
-          <span>선택지</span>
+          <span id="levelName">선택지</span>
           <strong id="levelLabel">2개</strong>
         </div>
         <button id="levelUp" class="icon-button" type="button" aria-label="선택지 늘리기">
@@ -311,6 +370,21 @@
         </button>
       </section>
     </main>
+
+    <template id="flowerArt">
+      <svg viewBox="0 0 104 126" aria-hidden="true" focusable="false">
+        <path class="flower-stem" d="M52 114V60m0 41C32 101 22 91 19 79c16 0 29 8 33 22Zm0 5c5-14 17-21 33-21-4 12-15 20-33 21Z" />
+        <path class="flower-petals" d="M42 19c-3-15 23-15 20 0 14-8 27 12 12 19 16 2 11 24-4 22 4 16-18 22-23 7-10 12-29 1-22-13-16-1-15-24 1-25-4-13 10-21 16-10Z" />
+        <circle cx="51" cy="42" r="12" fill="#ffdc73" />
+      </svg>
+    </template>
+
+    <template id="paintDropIcon">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M16 3C13 9 7 14 7 20a9 9 0 0 0 18 0c0-6-6-11-9-17Z" fill="var(--drop-color, #fff)" stroke="currentColor" stroke-width="2" />
+        <path d="M12 20c0 3 1 4 3 5" fill="none" stroke="#7c97b0" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </template>
 
     <template id="mouseIcon">
       <svg class="mouse-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
