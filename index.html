@@ -21,7 +21,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.3.1</p>
+      <p class="version">v1.4.0</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -62,6 +62,19 @@
                 </svg>
               </span>
               <span>다른 색 하나 찾기</span>
+            </button>
+            <button class="game-select" type="button" data-game="catchMouse">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <path d="M48 33c13 8 21 2 19-5-1-4-7-5-10-1" />
+                  <path d="M6 32c5-4 8-13 20-15 13-2 27 4 27 13 0 7-8 10-19 10H19c-8 0-12-4-13-8Z" fill="#a9c0ff" />
+                  <circle cx="28" cy="17" r="9" fill="#a9c0ff" />
+                  <circle cx="28" cy="17" r="4" fill="#f4aab7" stroke="none" />
+                  <circle cx="16" cy="28" r="1.8" fill="currentColor" />
+                  <path d="M6 32h3" />
+                </svg>
+              </span>
+              <span>색깔 쥐 잡기</span>
             </button>
           </div>
         </section>
@@ -179,6 +192,7 @@
             </div>
             <span id="targetCount" class="target-count" hidden></span>
             <div id="sequenceStrip" class="sequence-strip" role="img" hidden></div>
+            <div id="mouseSample" class="mouse-sample" role="img" hidden></div>
             <svg id="fruitArt" class="fruit-art" role="img" viewBox="0 0 160 160" hidden>
               <g data-fruit="banana">
                 <path class="fruit-fill" d="M20 67l8-7c9 16 26 27 48 24 24-3 42-18 47-39l-1-10 10-6 8 7-5 11c-1 33-21 60-52 67-26 6-49-3-63-25-4-6-4-15 0-22Z" />
@@ -198,6 +212,62 @@
                 <path class="fruit-fill" d="M27 103c0-6 4-10 9-12-3-22 10-43 31-53 20-10 42-8 54 5 6-2 12 0 14 5s-1 10-6 14c1 20-9 42-28 53-22 13-44 10-58-2-7 2-16-2-16-10Z" />
                 <path class="fruit-detail" d="M49 91c2-14 12-26 25-33m23 46h1m10-10h1" />
               </g>
+              <g data-fruit="watermelon">
+                <path d="M16 57h128a64 64 0 0 1-128 0Z" fill="#54ad66" />
+                <path class="fruit-fill" d="M27 57h106a53 53 0 0 1-106 0Z" />
+                <path class="fruit-seed" d="m49 71-1 4m17-4-1 4m17-4v4m17-4 1 4m15-4 1 4M64 91l1 4m15-5v4m16-3-1 4" />
+              </g>
+              <g data-fruit="kiwi">
+                <ellipse cx="80" cy="82" rx="58" ry="49" fill="#ae8265" />
+                <ellipse class="fruit-fill" cx="80" cy="80" rx="49" ry="41" />
+                <path d="M67 80c0-8 6-13 13-13s13 5 13 13-6 13-13 13-13-5-13-13Z" fill="#f8f5d4" stroke="none" />
+                <path class="fruit-seed" d="M80 53v4m18 2-2 3m13 6-3 2m5 10h-4m2 12-3-2m-8 11-2-3m-16 9v-4m-18-2 2-3m-13-6 3-2m-5-10h4m-2-12 3 2m8-11 2 3" />
+              </g>
+              <g data-fruit="grape">
+                <path class="fruit-leaf" d="M81 44c-22 1-32-11-32-26l12 3c18-10 28-4 29 14 6-7 13-9 19-9 2 11-10 21-28 18Z" />
+                <path class="fruit-detail" d="M80 43c1-13 7-22 13-29" />
+                <circle class="fruit-fill" cx="80" cy="63" r="17" />
+                <circle class="fruit-fill" cx="56" cy="70" r="16" />
+                <circle class="fruit-fill" cx="104" cy="70" r="16" />
+                <circle class="fruit-fill" cx="66" cy="94" r="16" />
+                <circle class="fruit-fill" cx="94" cy="94" r="16" />
+                <circle class="fruit-fill" cx="80" cy="120" r="16" />
+              </g>
+              <g data-fruit="blueberry">
+                <circle class="fruit-fill" cx="74" cy="60" r="27" />
+                <circle class="fruit-fill" cx="52" cy="100" r="28" />
+                <circle class="fruit-fill" cx="103" cy="97" r="30" />
+                <path class="fruit-detail" d="m69 52 5 4 5-4m-5 4v5m-26 30 5 4 5-4m-5 4v5m45-12 5 4 5-4m-5 4v5" />
+              </g>
+              <g data-fruit="coconut">
+                <path class="fruit-fill" d="M35 57c12-19 44-36 69-28 20 6 27 26 26 43-2 36-26 60-56 61-31 1-53-23-52-47 1-11 5-21 13-29Z" />
+                <path class="fruit-detail" d="M36 89c2 16 13 29 28 33m56-44c-3 17-12 32-24 40M56 45l-5 6m61-8 4 5" />
+                <circle cx="76" cy="59" r="4" />
+                <circle cx="93" cy="64" r="4" />
+                <circle cx="83" cy="76" r="4" />
+              </g>
+              <g data-fruit="cherry">
+                <path class="fruit-detail" d="M51 82c16-17 24-38 28-58 6 20 21 32 31 46" />
+                <path class="fruit-leaf" d="M80 26c7-15 20-17 33-14-6 12-17 18-33 14Z" />
+                <path class="fruit-fill" d="M48 85c14-10 30 0 31 16 2 16-9 28-25 28s-28-12-26-27c1-12 10-20 20-17Z" />
+                <path class="fruit-fill" d="M107 70c14-6 28 4 28 20 0 14-12 25-27 25S82 104 83 89c1-12 13-22 24-19Z" />
+                <path class="fruit-detail" d="M39 104c1-4 3-7 6-9m48-6c1-4 3-6 6-8" />
+              </g>
+              <g data-fruit="peach">
+                <path class="fruit-fill" d="M79 47c-16-12-37-8-50 10-20 29-2 67 38 76l13 6 13-6c38-11 58-45 39-74-13-20-35-24-53-12Z" />
+                <path class="fruit-leaf" d="M79 46c-2-14 7-28 31-30-2 16-12 27-31 30Z" />
+                <path class="fruit-detail" d="M79 47c22 17 27 52 9 75" />
+              </g>
+              <g data-fruit="persimmon">
+                <path class="fruit-fill" d="M25 78c0-26 21-43 55-43s55 17 55 43c0 31-21 51-55 51S25 109 25 78Z" />
+                <path class="fruit-leaf" d="M80 39c-11-8-20-9-35-6l10 15-9 10c14 3 27 1 34-5 7 6 20 8 34 5l-9-10 10-15c-15-3-24-2-35 6Z" />
+                <path class="fruit-detail" d="M80 43v-15m-43 49c1-5 4-9 8-13" />
+              </g>
+              <g data-fruit="mango">
+                <path d="M27 76c10-32 44-50 77-36 28 12 37 40 21 64-13 20-47 26-72 18-24-7-34-23-26-46Z" fill="#e6a565" />
+                <path class="fruit-fill" d="M34 73c11-27 40-42 69-30 24 10 31 32 17 53-13 19-42 23-64 17-20-6-28-20-22-40Z" />
+                <path class="fruit-detail" d="m57 55 36 56M82 41l37 55M37 71l74-15M34 89l90-18m-74 40 74-22" />
+              </g>
             </svg>
           </div>
           <div class="target-meta">
@@ -209,6 +279,10 @@
                 <path class="mute-slash" d="m3 3 18 18" />
               </svg>
             </button>
+            <div id="mouseMotion" class="mouse-motion" role="group" aria-label="쥐 움직임" hidden>
+              <button id="mouseStill" type="button" aria-pressed="false">멈춤</button>
+              <button id="mouseSlow" type="button" aria-pressed="true">천천히</button>
+            </div>
           </div>
         </div>
 
@@ -236,6 +310,18 @@
         </button>
       </section>
     </main>
+
+    <template id="mouseIcon">
+      <svg class="mouse-art" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+        <path class="mouse-tail" d="M80 48c17 12 35 3 32-7-2-7-10-7-15-3" />
+        <path class="mouse-coat" d="M9 45c6-4 9-13 20-19 10-6 22-7 34-4 17 4 28 13 28 24 0 10-10 14-22 14H33c-11 0-20-5-24-15Z" />
+        <circle class="mouse-coat" cx="45" cy="23" r="13" />
+        <circle class="mouse-inner-ear" cx="45" cy="23" r="6" />
+        <path class="mouse-whiskers" d="M19 44l-9-1m10 5-8 3" />
+        <circle class="mouse-eye" cx="27" cy="37" r="2.6" />
+        <circle class="mouse-eye" cx="9" cy="45" r="3" />
+      </svg>
+    </template>
 
     <template id="basketIcon">
       <svg class="basket-icon" aria-hidden="true" viewBox="0 0 48 48">

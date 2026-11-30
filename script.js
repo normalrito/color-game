@@ -17,6 +17,7 @@ const gameLabels = {
   matchOne: "같은 색깔 찾기",
   findAll: "같은 색 모두 찾기",
   oddColor: "다른 색 하나 찾기",
+  catchMouse: "색깔 쥐 잡기",
   tapCount: "숫자만큼 누르기",
   sequence: "색깔 순서 따라 하기",
   sortColors: "색깔 바구니",
@@ -29,6 +30,15 @@ const fruits = [
   { id: "strawberry", name: "딸기", color: "빨간색" },
   { id: "orange", name: "오렌지", color: "주황색" },
   { id: "lemon", name: "레몬", color: "노란색" },
+  { id: "watermelon", name: "수박", part: "속", color: "빨간색" },
+  { id: "kiwi", name: "키위", part: "속", color: "초록색" },
+  { id: "grape", name: "포도", color: "보라색" },
+  { id: "blueberry", name: "블루베리", color: "파란색" },
+  { id: "coconut", name: "코코넛", part: "껍질", color: "갈색" },
+  { id: "cherry", name: "체리", color: "빨간색" },
+  { id: "peach", name: "복숭아", color: "분홍색" },
+  { id: "persimmon", name: "감", color: "주황색" },
+  { id: "mango", name: "망고", part: "속", color: "노란색" },
 ];
 
 const basketRoundSize = 5;
@@ -64,6 +74,9 @@ const state = {
   basketDeck: [],
   basketStep: 0,
   fruit: null,
+  fruitDeck: [],
+  mouseTarget: null,
+  mouseMoves: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 };
 
 const titleScreen = document.querySelector("#titleScreen");
@@ -84,6 +97,11 @@ const targetName = document.querySelector("#targetName");
 const sequenceStrip = document.querySelector("#sequenceStrip");
 const sequenceToggle = document.querySelector("#sequenceToggle");
 const basketIcon = document.querySelector("#basketIcon");
+const mouseIcon = document.querySelector("#mouseIcon");
+const mouseSample = document.querySelector("#mouseSample");
+const mouseMotion = document.querySelector("#mouseMotion");
+const mouseStill = document.querySelector("#mouseStill");
+const mouseSlow = document.querySelector("#mouseSlow");
 const fruitArt = document.querySelector("#fruitArt");
 const fruitShapes = fruitArt.querySelectorAll("[data-fruit]");
 const choices = document.querySelector("#choices");
@@ -243,6 +261,35 @@ function buildOddColorRound() {
   return shuffle([...matching, makeChoice(odd, true)]);
 }
 
+function mouseName(color) {
+  return `${color.name.replace(/^(빨간|파란|노란|검은|흰)색$/, "$1")} 쥐`;
+}
+
+function setMouseMotion(moves) {
+  state.mouseMoves = moves;
+  stage.classList.toggle("mouse-still", !moves);
+  mouseStill.setAttribute("aria-pressed", String(!moves));
+  mouseSlow.setAttribute("aria-pressed", String(moves));
+}
+
+function buildMouseRound() {
+  const target = shuffle(colors.filter((color) => color !== state.mouseTarget))[0];
+  const distractors = shuffle(colors.filter((color) => color !== target)).slice(0, state.choiceCount - 1);
+  state.mouseTarget = target;
+  targetCard.classList.add("mouse-card");
+  targetCard.style.backgroundColor = "var(--panel)";
+  mouseSample.hidden = false;
+  mouseSample.setAttribute("aria-label", `${mouseName(target)} 견본`);
+  mouseSample.style.setProperty("--mouse-color", target.value);
+  mouseSample.replaceChildren(mouseIcon.content.cloneNode(true));
+  targetName.hidden = true;
+  mouseMotion.hidden = false;
+  setMouseMotion(state.mouseMoves);
+  prompt.textContent = `${mouseName(target)}를 잡아요`;
+  stage.style.setProperty("--mouse-lane-count", state.choiceCount);
+  return shuffle([makeChoice(target, true), ...distractors.map((color) => makeChoice(color, false))]);
+}
+
 function buildTapCountRound() {
   const selected = shuffle(colors).slice(0, state.choiceCount);
   const target = selected[Math.floor(Math.random() * selected.length)];
@@ -312,22 +359,28 @@ function buildBasketRound() {
 }
 
 function buildFruitRound() {
-  const available = fruits.filter((fruit) => fruit !== state.fruit);
-  const fruit = available[randomInt(0, available.length - 1)];
+  if (state.fruitDeck.length === 0) {
+    state.fruitDeck = shuffle(fruits);
+    if (state.fruitDeck.at(-1) === state.fruit) {
+      state.fruitDeck.unshift(state.fruitDeck.pop());
+    }
+  }
+  const fruit = state.fruitDeck.pop();
   const answer = findColor(fruit.color);
+  const label = fruit.part ? `${fruit.name} ${fruit.part}` : fruit.name;
   state.fruit = fruit;
   state.target = answer;
   targetCard.classList.add("fruit-card");
   targetCard.style.backgroundColor = "var(--panel)";
-  targetCard.setAttribute("aria-label", fruit.name);
+  targetCard.setAttribute("aria-label", label);
   fruitArt.removeAttribute("hidden");
-  fruitArt.setAttribute("aria-label", fruit.name);
+  fruitArt.setAttribute("aria-label", label);
   fruitArt.style.removeProperty("--fruit-color");
   for (const shape of fruitShapes) {
     shape.toggleAttribute("hidden", shape.dataset.fruit !== fruit.id);
   }
-  targetName.textContent = fruit.name;
-  prompt.textContent = `${fruit.name}에 어울리는 색을 골라요`;
+  targetName.textContent = label;
+  prompt.textContent = `${label}에 어울리는 색을 골라요`;
   const distractors = shuffle(colors.filter((color) => color !== answer)).slice(0, state.choiceCount - 1);
   return shuffle([makeChoice(answer, true), ...distractors.map((color) => makeChoice(color, false))]);
 }
@@ -360,6 +413,7 @@ function buildMixChoices(recipe) {
 function buildRound() {
   if (state.game === "findAll") return buildFindAllRound();
   if (state.game === "oddColor") return buildOddColorRound();
+  if (state.game === "catchMouse") return buildMouseRound();
   if (state.game === "tapCount") return buildTapCountRound();
   if (state.game === "sequence") return buildSequenceRound();
   if (state.game === "sortColors") return buildBasketRound();
@@ -368,8 +422,28 @@ function buildRound() {
   return buildMatchOneRound();
 }
 
+function renderMouseChoice(choice, index) {
+  const lane = document.createElement("div");
+  lane.className = "mouse-lane";
+  const button = document.createElement("button");
+  button.className = "mouse-choice";
+  button.type = "button";
+  button.style.setProperty("--mouse-color", choice.color.value);
+  button.style.setProperty("--mouse-delay", `-${index * 2}s`);
+  button.setAttribute("aria-label", mouseName(choice.color));
+  button.append(mouseIcon.content.cloneNode(true));
+  button.addEventListener("click", () => checkAnswer(choice, button));
+  lane.append(button);
+  choices.append(lane);
+}
+
 function renderChoices(roundChoices) {
   choices.innerHTML = "";
+
+  if (state.game === "catchMouse") {
+    roundChoices.forEach(renderMouseChoice);
+    return;
+  }
 
   roundChoices.forEach((choice) => {
     const button = document.createElement("button");
@@ -405,7 +479,8 @@ function renderMixSourceCards() {
 
 function renderRound() {
   cancelRoundAdvance();
-  targetCard.classList.remove("correct", "mix-card", "mix-revealed", "sequence-card", "fruit-card");
+  targetCard.classList.remove("correct", "mix-card", "mix-revealed", "sequence-card", "fruit-card", "mouse-card");
+  stage.classList.remove("mouse-caught");
   targetCard.removeAttribute("aria-label");
   targetCard.hidden = false;
   targetName.hidden = false;
@@ -413,6 +488,8 @@ function renderRound() {
   mixLayer.hidden = true;
   sequenceStrip.hidden = true;
   sequenceToggle.hidden = true;
+  mouseSample.hidden = true;
+  mouseMotion.hidden = true;
   fruitArt.setAttribute("hidden", "");
   updateChoiceGrid();
 
@@ -549,8 +626,9 @@ function checkFruit(choice, button) {
   }
 
   fruitArt.style.setProperty("--fruit-color", choice.color.value);
-  fruitArt.setAttribute("aria-label", `${choice.color.name}으로 칠한 ${state.fruit.name}`);
-  targetName.textContent = `${choice.color.name} ${state.fruit.name}`;
+  const label = targetName.textContent;
+  fruitArt.setAttribute("aria-label", `${choice.color.name}으로 칠한 ${label}`);
+  targetName.textContent = `${choice.color.name} ${label}`;
   button.classList.add("correct");
   completeRound(1500);
 }
@@ -568,6 +646,10 @@ function checkMixColors(choice, button) {
 
 function checkAnswer(choice, button) {
   if (state.waiting) return;
+
+  if (state.game === "catchMouse" && choice.isTarget) {
+    stage.classList.add("mouse-caught");
+  }
 
   if (state.game === "findAll") {
     checkFindAll(choice, button);
@@ -608,10 +690,14 @@ function minimumChoices() {
   return 2;
 }
 
+function maximumChoices() {
+  return state.game === "catchMouse" ? 4 : colors.length;
+}
+
 function updateLevelControls() {
   levelLabel.textContent = `${state.choiceCount}개`;
   levelDown.disabled = state.choiceCount === minimumChoices();
-  levelUp.disabled = state.choiceCount === 12;
+  levelUp.disabled = state.choiceCount === maximumChoices();
   updatePrevButton();
 }
 
@@ -621,7 +707,7 @@ function updateLevel(nextCount) {
   }
 
   const enteringLesson = state.game === "mixColors" && state.choiceCount !== 0 && nextCount === 0;
-  state.choiceCount = Math.min(12, Math.max(minimumChoices(), nextCount));
+  state.choiceCount = Math.min(maximumChoices(), Math.max(minimumChoices(), nextCount));
   state.gameChoiceCounts.set(state.game, state.choiceCount);
   updateLevelControls();
 
@@ -722,6 +808,8 @@ sequenceToggle.addEventListener("click", () => {
   state.sequenceHidden = !state.sequenceHidden;
   renderSequence();
 });
+mouseStill.addEventListener("click", () => setMouseMotion(false));
+mouseSlow.addEventListener("click", () => setMouseMotion(true));
 startButton.addEventListener("click", () => {
   titleScreen.hidden = true;
   menuScreen.hidden = false;
