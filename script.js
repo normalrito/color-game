@@ -52,6 +52,7 @@ const gameScreen = document.querySelector("#gameScreen");
 const startButton = document.querySelector("#startButton");
 const gameButtons = document.querySelectorAll(".game-select");
 const gameTitle = document.querySelector("#gameTitle");
+const stage = document.querySelector(".stage");
 const prompt = document.querySelector("#prompt");
 const targetWrap = document.querySelector(".target-wrap");
 const targetCard = document.querySelector("#targetCard");
@@ -132,36 +133,12 @@ function playWrongSound() {
   playTone(164.81, now + 0.15, 0.22, "square", 0.1);
 }
 
-function updateChoiceColumns() {
-  const columns = state.choiceCount <= 4 ? 2 : state.choiceCount <= 9 ? 3 : 4;
-  const rows = Math.ceil(state.choiceCount / columns);
-  const isNarrowScreen = window.matchMedia("(max-width: 780px)").matches;
-
-  choices.style.setProperty("--choice-columns", columns);
-
-  if (isNarrowScreen) {
-    const gap = 10;
-    const widthBasedSize = (window.innerWidth * 0.78 - gap * (columns - 1)) / columns;
-    const heightBasedSize = (window.innerHeight * 0.34 - gap * (rows - 1)) / rows;
-    const maxSize = state.choiceCount <= 4 ? 82 : state.choiceCount <= 9 ? 72 : 64;
-    const size = Math.max(46, Math.min(widthBasedSize, heightBasedSize, maxSize));
-    choices.style.setProperty("--choice-size", `${Math.floor(size)}px`);
-  } else {
-    choices.style.removeProperty("--choice-size");
-  }
-}
-
-function fitGameTitle() {
-  if (gameScreen.hidden) return;
-
-  gameTitle.style.fontSize = "";
-  const titleWrap = gameTitle.parentElement;
-  let size = parseFloat(window.getComputedStyle(gameTitle).fontSize);
-
-  while (gameTitle.scrollWidth > titleWrap.clientWidth && size > 16) {
-    size -= 1;
-    gameTitle.style.fontSize = `${size}px`;
-  }
+function updateChoiceGrid() {
+  // The mixing lesson can show two source cards after revealing the result.
+  const count = Math.max(2, state.choiceCount);
+  const columns = count <= 4 ? 2 : count <= 9 ? 3 : 4;
+  stage.style.setProperty("--choice-columns", columns);
+  stage.style.setProperty("--choice-rows", Math.ceil(count / columns));
 }
 
 function setTarget(color, countText = "") {
@@ -312,11 +289,10 @@ function renderRound() {
   window.clearTimeout(state.nextTimer);
   targetCard.classList.remove("correct");
   targetCount.hidden = true;
-  updateChoiceColumns();
+  updateChoiceGrid();
 
   renderChoices(buildRound());
   updatePrevButton();
-  fitGameTitle();
 
   if (state.started) {
     speak(prompt.textContent);
@@ -455,13 +431,12 @@ function updateLevel(nextCount) {
 
   if (state.started && state.game === "mixColors") {
     state.mixRevealed = false;
-    updateChoiceColumns();
+    updateChoiceGrid();
     renderChoices(buildMixChoices(state.mixRecipe));
-    fitGameTitle();
   } else if (state.started) {
     renderRound();
   } else {
-    updateChoiceColumns();
+    updateChoiceGrid();
   }
 }
 
@@ -478,7 +453,6 @@ function showMixRecipeByStep(step) {
   state.mixRevealed = false;
   renderChoices(buildMixChoices(state.mixRecipe));
   updatePrevButton();
-  fitGameTitle();
   if (state.started) {
     speak(prompt.textContent);
   }
@@ -490,7 +464,6 @@ function handlePrevious() {
       state.mixRevealed = false;
       renderChoices(buildMixChoices(state.mixRecipe));
       updatePrevButton();
-      fitGameTitle();
       speak(prompt.textContent);
       return;
     }
@@ -544,10 +517,7 @@ function startGame(game) {
   titleScreen.hidden = true;
   menuScreen.hidden = true;
   gameScreen.hidden = false;
-  requestAnimationFrame(() => {
-    fitGameTitle();
-    renderRound();
-  });
+  renderRound();
 }
 
 levelDown.addEventListener("click", () => updateLevel(state.choiceCount - 1));
@@ -573,9 +543,4 @@ soundToggle.addEventListener("click", () => {
     window.speechSynthesis.cancel();
   }
 });
-window.addEventListener("resize", () => {
-  updateChoiceColumns();
-  fitGameTitle();
-});
-
 updateLevel(state.choiceCount);
