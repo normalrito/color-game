@@ -42,6 +42,9 @@ const fruits = [
 ];
 
 const basketRoundSize = 5;
+const mouseSpeedRates = [0, 0.6, 1, 1.25, 1.5, 1.85];
+const mouseRoute = [[0.12, 0.82], [0.12, 0.16], [0.68, 0.12], [0.88, 0.48], [0.88, 0.85], [0.46, 0.9]];
+const mouseTracks = [];
 
 const mixRecipes = [
   { a: "빨간색", b: "노란색", result: "주황색" },
@@ -76,7 +79,7 @@ const state = {
   fruit: null,
   fruitDeck: [],
   mouseTarget: null,
-  mouseMoves: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  mouseSpeed: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2,
 };
 
 const titleScreen = document.querySelector("#titleScreen");
@@ -100,8 +103,8 @@ const basketIcon = document.querySelector("#basketIcon");
 const mouseIcon = document.querySelector("#mouseIcon");
 const mouseSample = document.querySelector("#mouseSample");
 const mouseMotion = document.querySelector("#mouseMotion");
-const mouseStill = document.querySelector("#mouseStill");
-const mouseSlow = document.querySelector("#mouseSlow");
+const mouseSpeedInput = document.querySelector("#mouseSpeed");
+const mouseSpeedValue = document.querySelector("#mouseSpeedValue");
 const fruitArt = document.querySelector("#fruitArt");
 const fruitShapes = fruitArt.querySelectorAll("[data-fruit]");
 const choices = document.querySelector("#choices");
@@ -265,11 +268,80 @@ function mouseName(color) {
   return `${color.name.replace(/^(빨간|파란|노란|검은|흰)색$/, "$1")} 쥐`;
 }
 
-function setMouseMotion(moves) {
-  state.mouseMoves = moves;
-  stage.classList.toggle("mouse-still", !moves);
-  mouseStill.setAttribute("aria-pressed", String(!moves));
-  mouseSlow.setAttribute("aria-pressed", String(moves));
+function setMouseSpeed(speed) {
+  state.mouseSpeed = speed;
+  mouseSpeedInput.value = String(speed);
+  mouseSpeedInput.setAttribute("aria-valuetext", speed === 0 ? "멈춤" : `${speed}단계`);
+  mouseSpeedValue.value = String(speed);
+  mouseTracks.forEach(syncMousePlayback);
+}
+
+function syncMousePlayback(track) {
+  const rate = mouseSpeedRates[state.mouseSpeed];
+  const paused = rate === 0 || state.waiting || track.button.matches(":focus-visible");
+  for (const animation of track.animations) {
+    if (paused) {
+      animation.pause();
+    } else {
+      animation.updatePlaybackRate(rate);
+      animation.play();
+    }
+  }
+}
+
+function mouseHeading(from, to) {
+  return Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI + 90;
+}
+
+function buildMouseFrames(points) {
+  const position = (point) => `translate(${point.x}px, ${point.y}px)`;
+  const rotation = (angle) => `rotate(${angle}deg)`;
+  let angle = mouseHeading(points.at(-1), points[0]);
+  const positions = [{ offset: 0, transform: position(points[0]) }];
+  const headings = [{ offset: 0, transform: rotation(angle), easing: "ease-in-out" }];
+
+  points.forEach((point, index) => {
+    const next = points[(index + 1) % points.length];
+    const end = (index + 1) / points.length;
+    const turnEnd = (index + 0.24) / points.length;
+    const delta = mouseHeading(point, next) - angle;
+    angle += ((delta + 180) % 360 + 360) % 360 - 180;
+
+    // Turn in place first, then follow the same heading for the entire leg.
+    positions.push({ offset: turnEnd, transform: position(point), easing: "ease-in-out" });
+    positions.push({ offset: end, transform: position(next) });
+    headings.push({ offset: turnEnd, transform: rotation(angle) });
+    headings.push({ offset: end, transform: rotation(angle), easing: "ease-in-out" });
+  });
+
+  return [positions, headings];
+}
+
+function layoutMice() {
+  for (const track of mouseTracks) {
+    const travelX = Math.max(0, track.zone.clientWidth - track.button.offsetWidth);
+    const travelY = Math.max(0, track.zone.clientHeight - track.button.offsetHeight);
+    const points = track.route.map(([x, y]) => ({ x: x * travelX, y: y * travelY }));
+    const frames = buildMouseFrames(points);
+    if (track.animations.length) {
+      track.animations.forEach((animation, index) => animation.effect.setKeyframes(frames[index]));
+      continue;
+    }
+
+    track.animations = [track.button, track.art].map((element, index) => {
+      const animation = element.animate(frames[index], { duration: 15000, iterations: Infinity });
+      animation.currentTime = track.phase;
+      return animation;
+    });
+    syncMousePlayback(track);
+  }
+}
+
+function clearMice() {
+  for (const track of mouseTracks) {
+    track.animations.forEach((animation) => animation.cancel());
+  }
+  mouseTracks.length = 0;
 }
 
 function buildMouseRound() {
@@ -284,7 +356,6 @@ function buildMouseRound() {
   mouseSample.replaceChildren(mouseIcon.content.cloneNode(true));
   targetName.hidden = true;
   mouseMotion.hidden = false;
-  setMouseMotion(state.mouseMoves);
   prompt.textContent = `${mouseName(target)}를 잡아요`;
   stage.style.setProperty("--mouse-rows-narrow", Math.ceil(state.choiceCount / 2));
   stage.style.setProperty("--mouse-rows-wide", Math.ceil(state.choiceCount / 3));
@@ -430,19 +501,32 @@ function renderMouseChoice(choice, index) {
   button.className = "mouse-choice";
   button.type = "button";
   button.style.setProperty("--mouse-color", choice.color.value);
-  button.style.setProperty("--mouse-delay", `-${index * 2.5}s`);
   button.setAttribute("aria-label", mouseName(choice.color));
   button.append(mouseIcon.content.cloneNode(true));
+  const track = {
+    zone,
+    button,
+    art: button.firstElementChild,
+    route: index % 2 ? [...mouseRoute].reverse() : mouseRoute,
+    phase: index * 2100,
+    animations: [],
+  };
+  mouseTracks.push(track);
+  button.addEventListener("focus", () => syncMousePlayback(track));
+  button.addEventListener("blur", () => syncMousePlayback(track));
   button.addEventListener("click", () => checkAnswer(choice, button));
   zone.append(button);
   choices.append(zone);
 }
 
 function renderChoices(roundChoices) {
+  clearMice();
   choices.innerHTML = "";
 
   if (state.game === "catchMouse") {
+    setMouseSpeed(state.mouseSpeed);
     roundChoices.forEach(renderMouseChoice);
+    layoutMice();
     return;
   }
 
@@ -481,7 +565,6 @@ function renderMixSourceCards() {
 function renderRound() {
   cancelRoundAdvance();
   targetCard.classList.remove("correct", "mix-card", "mix-revealed", "sequence-card", "fruit-card", "mouse-card");
-  stage.classList.remove("mouse-caught");
   targetCard.removeAttribute("aria-label");
   targetCard.hidden = false;
   targetName.hidden = false;
@@ -514,6 +597,7 @@ function updatePrevButton() {
 
 function completeRound(delay = 950) {
   state.waiting = true;
+  mouseTracks.forEach(syncMousePlayback);
   state.score += 1;
   score.textContent = state.score;
   targetCard.classList.add("correct");
@@ -648,10 +732,6 @@ function checkMixColors(choice, button) {
 function checkAnswer(choice, button) {
   if (state.waiting) return;
 
-  if (state.game === "catchMouse" && choice.isTarget) {
-    stage.classList.add("mouse-caught");
-  }
-
   if (state.game === "findAll") {
     checkFindAll(choice, button);
     return;
@@ -773,6 +853,7 @@ function handleNext() {
 
 function goHome() {
   cancelRoundAdvance();
+  clearMice();
   window.speechSynthesis?.cancel();
   state.started = false;
   gameScreen.hidden = true;
@@ -810,8 +891,8 @@ sequenceToggle.addEventListener("click", () => {
   state.sequenceHidden = !state.sequenceHidden;
   renderSequence();
 });
-mouseStill.addEventListener("click", () => setMouseMotion(false));
-mouseSlow.addEventListener("click", () => setMouseMotion(true));
+mouseSpeedInput.addEventListener("input", () => setMouseSpeed(mouseSpeedInput.valueAsNumber));
+window.addEventListener("resize", layoutMice);
 startButton.addEventListener("click", () => {
   titleScreen.hidden = true;
   menuScreen.hidden = false;

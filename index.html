@@ -21,7 +21,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.4.1</p>
+      <p class="version">v1.4.2</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -279,9 +279,10 @@
                 <path class="mute-slash" d="m3 3 18 18" />
               </svg>
             </button>
-            <div id="mouseMotion" class="mouse-motion" role="group" aria-label="쥐 움직임" hidden>
-              <button id="mouseStill" type="button" aria-pressed="false">멈춤</button>
-              <button id="mouseSlow" type="button" aria-pressed="true">천천히</button>
+            <div id="mouseMotion" class="mouse-motion" hidden>
+              <label for="mouseSpeed">속도</label>
+              <input id="mouseSpeed" type="range" min="0" max="5" step="1" value="2" />
+              <output id="mouseSpeedValue" for="mouseSpeed" aria-hidden="true">2</output>
             </div>
           </div>
         </div>
@@ -312,14 +313,18 @@
     </main>
 
     <template id="mouseIcon">
-      <svg class="mouse-art" viewBox="0 7 117 57" aria-hidden="true" focusable="false">
-        <path class="mouse-tail" d="M80 48c17 12 35 3 32-7-2-7-10-7-15-3" />
-        <path class="mouse-coat" d="M9 45c6-4 9-13 20-19 10-6 22-7 34-4 17 4 28 13 28 24 0 10-10 14-22 14H33c-11 0-20-5-24-15Z" />
-        <circle class="mouse-coat" cx="45" cy="23" r="13" />
-        <circle class="mouse-inner-ear" cx="45" cy="23" r="6" />
-        <path class="mouse-whiskers" d="M19 44l-9-1m10 5-8 3" />
-        <circle class="mouse-eye" cx="27" cy="37" r="2.6" />
-        <circle class="mouse-eye" cx="9" cy="45" r="3" />
+      <svg class="mouse-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path class="mouse-tail" d="M32 48c5 4 7 11-1 12-5 1-7-3-10-4" />
+        <ellipse class="mouse-coat" cx="32" cy="34" rx="18" ry="17" />
+        <circle class="mouse-coat" cx="20" cy="22" r="8" />
+        <circle class="mouse-coat" cx="44" cy="22" r="8" />
+        <circle class="mouse-inner-ear" cx="20" cy="22" r="4" />
+        <circle class="mouse-inner-ear" cx="44" cy="22" r="4" />
+        <path class="mouse-coat" d="M32 7c5 1 16 14 16 23 0 8-7 12-16 12s-16-4-16-12C16 21 27 8 32 7Z" />
+        <path class="mouse-whiskers" d="m26 13-6-3m6 7-8-1m20-3 6-3m-6 7 8-1" />
+        <circle class="mouse-eye" cx="26" cy="22" r="2.4" />
+        <circle class="mouse-eye" cx="38" cy="22" r="2.4" />
+        <circle class="mouse-eye" cx="32" cy="8" r="3" />
       </svg>
     </template>
 
