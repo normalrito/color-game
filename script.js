@@ -1270,7 +1270,7 @@ resetButton.addEventListener("click", () => {
   }
   resetGame();
 });
-homeButton.addEventListener("click", () => window.history.go(-2));
+homeButton.addEventListener("click", () => window.history.back());
 menuButton.addEventListener("click", () => window.history.back());
 moreButton.addEventListener("click", () => {
   setToolsOpen(moreButton.getAttribute("aria-expanded") !== "true");
