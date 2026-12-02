@@ -59,6 +59,7 @@ const fruits = [
 ];
 
 const basketRoundSize = 5;
+const swatchImages = new Map();
 const mouseSpeedRates = [0, 0.3, 0.6, 0.8, 1, 1.125, 1.25, 1.375, 1.5, 1.675, 1.85];
 const mouseTracks = [];
 const mouseClearance = 8;
@@ -231,9 +232,34 @@ function updateChoiceGrid() {
   stage.style.setProperty("--choice-rows", Math.ceil(count / columns));
 }
 
+function showSwatch(element, value) {
+  element.style.backgroundColor = value;
+  if (!swatchImages.has(value)) {
+    // An image swatch is less likely to be recolored by browser auto-darkening.
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 8;
+    const context = tile.getContext("2d");
+    let image = "none";
+    if (context) {
+      context.fillStyle = value;
+      context.fillRect(0, 0, tile.width, tile.height);
+      try {
+        const png = tile.toDataURL("image/png");
+        if (/^data:image\/png[;,]/.test(png)) {
+          image = `url("${png}")`;
+        }
+      } catch {
+        // Keep the CSS color if canvas readback is restricted.
+      }
+    }
+    swatchImages.set(value, image);
+  }
+  element.style.backgroundImage = swatchImages.get(value);
+}
+
 function setTarget(color, countText = "") {
   state.target = color;
-  targetCard.style.backgroundColor = color.value;
+  showSwatch(targetCard, color.value);
   targetName.textContent = countText ? `${color.name} ${countText}` : color.name;
   targetCard.setAttribute("aria-label", `찾아야 할 색깔 ${color.name}`);
   targetCount.hidden = !countText;
@@ -254,9 +280,9 @@ function setMixTarget(recipe, revealed = false) {
   targetCard.classList.toggle("mix-revealed", revealed);
   targetCard.setAttribute("aria-label", `${recipe.a}과 ${recipe.b} 섞기`);
   mixLayer.hidden = false;
-  mixColorA.style.backgroundColor = colorA.value;
-  mixColorB.style.backgroundColor = colorB.value;
-  mixResult.style.backgroundColor = result.value;
+  showSwatch(mixColorA, colorA.value);
+  showSwatch(mixColorB, colorB.value);
+  showSwatch(mixResult, result.value);
   targetCount.hidden = true;
   targetName.textContent = revealed ? result.name : `${recipe.a} + ${recipe.b}`;
 }
@@ -522,7 +548,7 @@ function renderSequence() {
   state.sequence.forEach((color, index) => {
     const step = document.createElement("span");
     step.className = "sequence-step";
-    step.style.setProperty("--step-color", color.value);
+    if (!state.sequenceHidden) showSwatch(step, color.value);
     step.classList.toggle("sequence-done", index < state.sequenceStep);
     step.classList.toggle("sequence-current", index === state.sequenceStep);
     const number = document.createElement("span");
@@ -674,7 +700,7 @@ function renderPaintBaseChoices() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "paint-base-swatch";
-    button.style.backgroundColor = color.value;
+    showSwatch(button, color.value);
     button.setAttribute("aria-label", color.name);
     button.setAttribute("aria-pressed", String(color === state.paintBase));
     button.addEventListener("click", () => {
@@ -824,7 +850,7 @@ function renderChoices(roundChoices) {
       button.append(basketIcon.content.cloneNode(true));
       button.setAttribute("aria-label", `${choice.color.name} 바구니`);
     } else {
-      button.style.backgroundColor = choice.color.value;
+      showSwatch(button, choice.color.value);
       button.setAttribute("aria-label", choice.color.name);
       if (state.game === "numberOrder") button.classList.add("number-choice");
     }
@@ -852,7 +878,7 @@ function renderMixSourceCards() {
   [colorA, colorB].forEach((color) => {
     const card = document.createElement("div");
     card.className = "choice source-card";
-    card.style.backgroundColor = color.value;
+    showSwatch(card, color.value);
     card.setAttribute("aria-label", color.name);
     choices.append(card);
   });
@@ -861,6 +887,7 @@ function renderMixSourceCards() {
 function renderRound() {
   cancelRoundAdvance();
   targetCard.classList.remove("correct", "mix-card", "mix-revealed", "sequence-card", "fruit-card");
+  targetCard.style.removeProperty("background-image");
   targetCard.removeAttribute("aria-label");
   targetCard.hidden = false;
   targetName.hidden = false;

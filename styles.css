@@ -164,11 +164,11 @@ button {
 
 @media (max-width: 380px) {
   .menu-header {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr) 24px;
   }
 
   .menu-header h1 {
-    grid-column: 1;
+    font-size: 1.5rem;
   }
 }
 
@@ -411,15 +411,6 @@ button {
   margin-inline-start: 6px;
 }
 
-.theme-sun,
-:root[data-theme="dark"] .theme-moon {
-  display: none;
-}
-
-:root[data-theme="dark"] .theme-sun {
-  display: block;
-}
-
 .eyebrow,
 .prompt,
 .target-name,
@@ -637,7 +628,6 @@ h1 {
   aspect-ratio: 1;
   border: 4px solid var(--swatch-edge);
   border-radius: 8px;
-  background: var(--step-color);
   box-shadow: 0 3px 9px rgba(26, 34, 50, 0.18);
 }
 
