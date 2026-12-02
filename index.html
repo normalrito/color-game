@@ -21,7 +21,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.6.2</p>
+      <p class="version">v1.6.3</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -187,27 +187,42 @@
           <p class="eyebrow">신나는 색깔놀이</p>
           <h1 id="gameTitle" tabindex="-1">같은 색깔 찾기</h1>
         </div>
-        <button id="soundToggle" class="tool-button is-sound-on" type="button" aria-label="소리 켜짐" aria-pressed="true">
-          <svg class="sound-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M4 9v6h4l5 4V5L8 9H4z" />
-            <path class="sound-wave" d="M16 8.5a5 5 0 0 1 0 7" />
-            <path class="sound-wave" d="M18.5 6a8.5 8.5 0 0 1 0 12" />
-            <path class="mute-slash" d="M3 3l18 18" />
-          </svg>
-        </button>
-        <button id="homeButton" class="tool-button" type="button" aria-label="시작 화면">
+        <button id="menuButton" class="tool-button" type="button" aria-label="게임 선택으로 돌아가기" title="게임 선택">
           <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M3 11l9-8 9 8" />
-            <path d="M5 10v10h14V10" />
-            <path d="M9 20v-6h6v6" />
+            <rect x="4" y="4" width="6" height="6" rx="1" />
+            <rect x="14" y="4" width="6" height="6" rx="1" />
+            <rect x="4" y="14" width="6" height="6" rx="1" />
+            <rect x="14" y="14" width="6" height="6" rx="1" />
           </svg>
         </button>
-        <button id="resetButton" class="tool-button" type="button" aria-label="처음부터">
+        <button id="moreButton" class="tool-button" type="button" aria-label="더보기" aria-controls="gameTools" aria-expanded="false" title="더보기">
           <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M3 12a9 9 0 1 0 3-6.7" />
-            <path d="M3 4v6h6" />
+            <path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4" />
           </svg>
         </button>
+        <div id="gameTools" class="game-tools" role="group" aria-label="게임 도구">
+          <button id="soundToggle" class="tool-button is-sound-on" type="button" aria-label="소리 켜짐" aria-pressed="true" title="소리">
+            <svg class="sound-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" />
+              <path class="sound-wave" d="M16 8.5a5 5 0 0 1 0 7" />
+              <path class="sound-wave" d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+              <path class="mute-slash" d="M3 3l18 18" />
+            </svg>
+          </button>
+          <button id="homeButton" class="tool-button" type="button" aria-label="시작 화면" title="시작 화면">
+            <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 11l9-8 9 8" />
+              <path d="M5 10v10h14V10" />
+              <path d="M9 20v-6h6v6" />
+            </svg>
+          </button>
+          <button id="resetButton" class="tool-button" type="button" aria-label="처음부터" title="처음부터">
+            <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 12a9 9 0 1 0 3-6.7" />
+              <path d="M3 4v6h6" />
+            </svg>
+          </button>
+        </div>
         <div class="score" aria-label="현재 맞힌 개수">
           <span id="score">0</span>
           <span>개</span>
@@ -216,7 +231,7 @@
 
       <section class="stage" aria-labelledby="prompt">
         <div class="target-wrap">
-          <p id="prompt" class="prompt">같은 색깔을 찾아요</p>
+          <p id="prompt" class="prompt">같은 색깔을 찾아 보세요</p>
           <div id="targetCard" class="target-card" aria-label="찾아야 할 색깔">
             <div id="mixLayer" class="mix-layer" hidden>
               <div id="mixColorA" class="mix-color mix-color-a"></div>
@@ -225,7 +240,6 @@
             </div>
             <span id="targetCount" class="target-count" hidden></span>
             <div id="sequenceStrip" class="sequence-strip" role="img" hidden></div>
-            <div id="mouseSample" class="mouse-sample" role="img" hidden></div>
             <svg id="fruitArt" class="fruit-art" role="img" viewBox="0 0 160 160" hidden>
               <g data-fruit="banana">
                 <path class="fruit-fill" d="M20 67l8-7c9 16 26 27 48 24 24-3 42-18 47-39l-1-10 10-6 8 7-5 11c-1 33-21 60-52 67-26 6-49-3-63-25-4-6-4-15 0-22Z" />
@@ -315,6 +329,7 @@
             </svg>
           </div>
           <ol id="numberFlow" class="number-flow" aria-label="색깔 숫자 순서" hidden></ol>
+          <div id="mouseSample" class="mouse-sample" role="img" hidden></div>
           <div id="flowerBed" class="flower-bed" role="group" aria-label="꽃 세 송이" hidden></div>
           <div id="paintBowl" class="paint-bowl" hidden>
             <svg viewBox="0 0 200 138" aria-hidden="true">

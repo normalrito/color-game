@@ -316,9 +316,10 @@ button {
 }
 
 .topbar {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-  grid-template-areas: "title sound home reset score";
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "title menu tools score";
   align-items: center;
   gap: 8px;
 }
@@ -332,16 +333,19 @@ button {
   grid-area: score;
 }
 
-#soundToggle {
-  grid-area: sound;
+#menuButton {
+  grid-area: menu;
 }
 
-#resetButton {
-  grid-area: reset;
+#moreButton {
+  display: none;
+  grid-area: more;
 }
 
-#homeButton {
-  grid-area: home;
+.game-tools {
+  grid-area: tools;
+  display: flex;
+  gap: 8px;
 }
 
 .eyebrow,
@@ -631,16 +635,15 @@ h1 {
   min-height: max(330px, calc(188px + var(--mouse-rows) * (var(--mouse-zone-min) + var(--mouse-zone-gap))));
 }
 
-.target-card.mouse-card {
-  width: min(216px, max(148px, 33cqh));
-  aspect-ratio: 2;
-}
-
 .mouse-sample {
   display: grid;
   place-items: center;
-  width: 82%;
-  height: 100%;
+  min-width: 82px;
+  min-height: 82px;
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
 }
 
 .mouse-art {
@@ -653,8 +656,8 @@ h1 {
 }
 
 .mouse-sample .mouse-art {
-  width: 100%;
-  height: 100%;
+  width: 68px;
+  height: 68px;
 }
 
 .mouse-coat {
@@ -1321,16 +1324,48 @@ h1 {
   }
 }
 
-@media (max-width: 559px) {
+@media (max-width: 559px), (max-height: 420px) {
   .topbar {
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    grid-template-areas:
-      "title title title title"
-      "sound home reset score";
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "title menu more score";
+    gap: 5px;
   }
 
-  .score {
-    justify-self: end;
+  .topbar .eyebrow {
+    display: none;
+  }
+
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .topbar .score {
+    min-width: 50px;
+    padding: 4px 6px;
+    gap: 2px;
+    font-size: 0.875rem;
+  }
+
+  #moreButton {
+    display: grid;
+  }
+
+  .game-tools {
+    display: none;
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 6px);
+    right: 0;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: 0 8px 18px rgba(26, 34, 50, 0.14);
+  }
+
+  #moreButton[aria-expanded="true"] + .game-tools {
+    display: flex;
   }
 }
 
