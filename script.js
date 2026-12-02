@@ -59,9 +59,12 @@ const fruits = [
 ];
 
 const basketRoundSize = 5;
-const mouseSpeedRates = [0, 0.6, 1, 1.25, 1.5, 1.85];
-const mouseRoute = [[0.12, 0.82], [0.12, 0.16], [0.68, 0.12], [0.88, 0.48], [0.88, 0.85], [0.46, 0.9]];
+const mouseSpeedRates = [0, 0.3, 0.6, 0.8, 1, 1.125, 1.25, 1.375, 1.5, 1.675, 1.85];
 const mouseTracks = [];
+const mouseClearance = 8;
+let mouseBoard = null;
+let mouseFrame = null;
+let mouseFrameTime = null;
 
 const mixRecipes = [
   { a: "빨간색", b: "노란색", result: "주황색" },
@@ -103,7 +106,7 @@ const state = {
   fruit: null,
   fruitDeck: [],
   mouseTarget: null,
-  mouseSpeed: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2,
+  mouseSpeed: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 4,
 };
 
 const titleScreen = document.querySelector("#titleScreen");
@@ -310,80 +313,146 @@ function setMouseSpeed(speed) {
   mouseSpeedInput.value = String(speed);
   mouseSpeedInput.setAttribute("aria-valuetext", speed === 0 ? "멈춤" : `${speed}단계`);
   mouseSpeedValue.value = String(speed);
-  mouseTracks.forEach(syncMousePlayback);
+  syncMousePlayback();
 }
 
-function syncMousePlayback(track) {
-  const rate = mouseSpeedRates[state.mouseSpeed];
-  const paused = rate === 0 || state.waiting || track.button.matches(":focus-visible");
-  for (const animation of track.animations) {
-    if (paused) {
-      animation.pause();
-    } else {
-      animation.updatePlaybackRate(rate);
-      animation.play();
-    }
+function syncMousePlayback() {
+  const moving = mouseBoard && state.mouseSpeed > 0 && !state.waiting;
+  if (moving && mouseFrame === null) {
+    mouseFrame = window.requestAnimationFrame(moveMice);
+  } else if (!moving && mouseFrame !== null) {
+    window.cancelAnimationFrame(mouseFrame);
+    mouseFrame = null;
+    mouseFrameTime = null;
   }
 }
 
-function mouseHeading(from, to) {
-  return Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI + 90;
+function drawMouse(track) {
+  track.button.style.transform = `translate(${track.x}px, ${track.y}px)`;
+  track.art.style.transform = `rotate(${track.heading + Math.PI / 2}rad)`;
 }
 
-function buildMouseFrames(points) {
-  const position = (point) => `translate(${point.x}px, ${point.y}px)`;
-  const rotation = (angle) => `rotate(${angle}deg)`;
-  let angle = mouseHeading(points.at(-1), points[0]);
-  const positions = [{ offset: 0, transform: position(points[0]) }];
-  const headings = [{ offset: 0, transform: rotation(angle), easing: "ease-in-out" }];
+function canMouseMove(track, heading, distance) {
+  const { maxX, maxY, width, height } = mouseBoard;
+  const x = track.x + Math.cos(heading) * distance;
+  const y = track.y + Math.sin(heading) * distance;
+  if (x < 0 || x > maxX || y < 0 || y > maxY) return false;
 
-  points.forEach((point, index) => {
-    const next = points[(index + 1) % points.length];
-    const end = (index + 1) / points.length;
-    const turnEnd = (index + 0.24) / points.length;
-    const delta = mouseHeading(point, next) - angle;
-    angle += ((delta + 180) % 360 + 360) % 360 - 180;
-
-    // Turn in place first, then follow the same heading for the entire leg.
-    positions.push({ offset: turnEnd, transform: position(point), easing: "ease-in-out" });
-    positions.push({ offset: end, transform: position(next) });
-    headings.push({ offset: turnEnd, transform: rotation(angle) });
-    headings.push({ offset: end, transform: rotation(angle), easing: "ease-in-out" });
-  });
-
-  return [positions, headings];
+  return mouseTracks.every((other) => other === track
+    || Math.abs(other.x - x) >= width + mouseClearance
+    || Math.abs(other.y - y) >= height + mouseClearance);
 }
 
-function layoutMice() {
+function turnMouse(track) {
+  const side = Math.random() < 0.5 ? -1 : 1;
+  for (const distance of [18, 6, 2]) {
+    for (const turn of [1, -1, 2, -2, 3, -3, 4]) {
+      const heading = track.heading + side * turn * Math.PI / 4;
+      if (canMouseMove(track, heading, distance)) {
+        track.direction = heading;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function moveMice(time) {
+  const elapsed = Math.min((time - (mouseFrameTime ?? time)) / 1000, 0.04);
+  mouseFrameTime = time;
+  const rate = mouseSpeedRates[state.mouseSpeed];
+
   for (const track of mouseTracks) {
-    const travelX = Math.max(0, track.zone.clientWidth - track.button.offsetWidth);
-    const travelY = Math.max(0, track.zone.clientHeight - track.button.offsetHeight);
-    const points = track.route.map(([x, y]) => ({ x: x * travelX, y: y * travelY }));
-    const frames = buildMouseFrames(points);
-    if (track.animations.length) {
-      track.animations.forEach((animation, index) => animation.effect.setKeyframes(frames[index]));
+    if (track.button.matches(":focus-visible")) continue;
+    const turn = track.direction - track.heading;
+    if (turn !== 0) {
+      const turnStep = 4.8 * elapsed * rate;
+      track.heading = Math.abs(turn) <= turnStep
+        ? track.direction
+        : track.heading + Math.sign(turn) * turnStep;
+      drawMouse(track);
       continue;
     }
 
-    track.animations = [track.button, track.art].map((element, index) => {
-      const animation = element.animate(frames[index], { duration: 15000, iterations: Infinity });
-      animation.currentTime = track.phase;
-      return animation;
-    });
-    syncMousePlayback(track);
+    const distance = track.speed * rate * elapsed;
+    if (!canMouseMove(track, track.heading, distance)) {
+      if (turnMouse(track)) track.wanderIn = randomInt(2, 5);
+      continue;
+    }
+
+    track.x += Math.cos(track.heading) * distance;
+    track.y += Math.sin(track.heading) * distance;
+    track.wanderIn -= elapsed * rate;
+    if (track.wanderIn <= 0) {
+      const heading = track.heading + randomInt(-55, 55) * Math.PI / 180;
+      if (canMouseMove(track, heading, 24)) track.direction = heading;
+      track.wanderIn = randomInt(2, 5);
+    }
+    drawMouse(track);
   }
+
+  mouseFrame = window.requestAnimationFrame(moveMice);
+}
+
+function measureMouseBoard() {
+  const width = choices.clientWidth;
+  const height = choices.clientHeight;
+  const columns = Math.max(1, Math.floor(width / 110));
+  const rows = Math.max(1, Math.floor(height / 70));
+  // Leave open lanes for mice to move between the starting slots.
+  const capacity = Math.max(2, Math.min(10, columns * rows, Math.floor(width * height / 12000)));
+  return { width, height, columns, rows, capacity };
+}
+
+function layoutMice() {
+  if (mouseTracks.length === 0) return;
+
+  const { offsetWidth: width, offsetHeight: height } = mouseTracks[0].button;
+  const { width: boardWidth, height: boardHeight, columns: maxColumns, rows: maxRows } = measureMouseBoard();
+  if (!boardWidth || !boardHeight) return;
+  const maxX = boardWidth - width;
+  const maxY = boardHeight - height;
+  if (mouseBoard?.maxX === maxX && mouseBoard.maxY === maxY
+      && mouseBoard.width === width && mouseBoard.height === height) return;
+  mouseBoard = { maxX, maxY, width, height };
+
+  // Use rows only to spread out the starting positions.
+  const idealColumns = Math.round(Math.sqrt(mouseTracks.length * boardWidth / boardHeight));
+  const columns = Math.min(mouseTracks.length, maxColumns,
+    Math.max(Math.ceil(mouseTracks.length / maxRows), idealColumns));
+  const rows = Math.ceil(mouseTracks.length / columns);
+  mouseTracks.forEach((track, index) => {
+    const row = Math.floor(index / columns);
+    const rowLength = Math.min(columns, mouseTracks.length - row * columns);
+    track.x = ((index % columns + 0.5) / rowLength) * boardWidth - width / 2;
+    track.y = ((row + 0.5) / rows) * boardHeight - height / 2;
+    drawMouse(track);
+  });
+  syncMousePlayback();
+}
+
+function resizeMouseBoard() {
+  if (!state.started || state.game !== "catchMouse") return;
+
+  const { capacity } = measureMouseBoard();
+  for (let index = mouseTracks.length - 1; mouseTracks.length > capacity; index -= 1) {
+    if (mouseTracks[index].isTarget) continue;
+    const [track] = mouseTracks.splice(index, 1);
+    track.button.remove();
+  }
+  state.choiceCount = Math.min(state.choiceCount, capacity);
+  layoutMice();
+  updateLevelControls();
 }
 
 function clearMice() {
-  for (const track of mouseTracks) {
-    track.animations.forEach((animation) => animation.cancel());
-  }
+  mouseBoard = null;
   mouseTracks.length = 0;
+  syncMousePlayback();
 }
 
 function buildMouseRound() {
   const target = shuffle(colors.filter((color) => color !== state.mouseTarget))[0];
-  const distractors = shuffle(colors.filter((color) => color !== target)).slice(0, state.choiceCount - 1);
   state.mouseTarget = target;
   targetCard.hidden = true;
   mouseSample.hidden = false;
@@ -393,8 +462,9 @@ function buildMouseRound() {
   targetName.hidden = true;
   mouseMotion.hidden = false;
   prompt.textContent = `${mouseName(target)}를 잡아 보세요`;
-  stage.style.setProperty("--mouse-rows-narrow", Math.ceil(state.choiceCount / 2));
-  stage.style.setProperty("--mouse-rows-wide", Math.ceil(state.choiceCount / 3));
+  state.choiceCount = Math.min(state.choiceCount, maximumChoices());
+  updateLevelControls();
+  const distractors = shuffle(colors.filter((color) => color !== target)).slice(0, state.choiceCount - 1);
   return shuffle([makeChoice(target, true), ...distractors.map((color) => makeChoice(color, false))]);
 }
 
@@ -495,7 +565,9 @@ function buildBasketRound() {
   state.basketStep = 0;
   state.basketDeck = [];
   for (let index = 0; index < basketRoundSize; index += 1) {
-    const nextColors = palette.filter((color) => color !== state.basketDeck[index - 1]);
+    const previous = state.basketDeck[index - 1];
+    const canRepeat = palette.length === 2 && previous !== state.basketDeck[index - 2];
+    const nextColors = canRepeat ? palette : palette.filter((color) => color !== previous);
     state.basketDeck.push(nextColors[randomInt(0, nextColors.length - 1)]);
   }
   prompt.textContent = "같은 색 바구니에 담아 보세요";
@@ -703,29 +775,27 @@ function buildRound() {
   return buildMatchOneRound();
 }
 
-function renderMouseChoice(choice, index) {
-  const zone = document.createElement("div");
-  zone.className = "mouse-zone";
+function renderMouseChoice(choice) {
   const button = document.createElement("button");
   button.className = "mouse-choice";
   button.type = "button";
   button.style.setProperty("--mouse-color", choice.color.value);
   button.setAttribute("aria-label", mouseName(choice.color));
   button.append(mouseIcon.content.cloneNode(true));
-  const track = {
-    zone,
+  const heading = Math.random() * 2 * Math.PI;
+  mouseTracks.push({
     button,
     art: button.firstElementChild,
-    route: index % 2 ? [...mouseRoute].reverse() : mouseRoute,
-    phase: index * 2100,
-    animations: [],
-  };
-  mouseTracks.push(track);
-  button.addEventListener("focus", () => syncMousePlayback(track));
-  button.addEventListener("blur", () => syncMousePlayback(track));
+    isTarget: choice.isTarget,
+    x: 0,
+    y: 0,
+    heading,
+    direction: heading,
+    speed: randomInt(29, 36),
+    wanderIn: randomInt(2, 5),
+  });
   button.addEventListener("click", () => checkAnswer(choice, button));
-  zone.append(button);
-  choices.append(zone);
+  choices.append(button);
 }
 
 function renderChoices(roundChoices) {
@@ -830,7 +900,7 @@ function updatePrevButton() {
 
 function completeRound(delay = 950) {
   state.waiting = true;
-  mouseTracks.forEach(syncMousePlayback);
+  syncMousePlayback();
   state.score += 1;
   score.textContent = state.score;
   targetCard.classList.add("correct");
@@ -1042,18 +1112,21 @@ function minimumChoices() {
 
 function maximumChoices() {
   if (state.game === "numberOrder") return 10;
-  return state.game === "catchMouse" ? 6 : colors.length;
+  return state.game === "catchMouse" ? measureMouseBoard().capacity : colors.length;
 }
 
 function updateLevelControls() {
   const simplePaint = state.game === "flowerGarden" || state.game === "shadePaint";
+  const mouseGame = state.game === "catchMouse";
   levelDown.hidden = simplePaint;
   levelUp.hidden = simplePaint;
   levelName.parentElement.hidden = simplePaint;
   controls.classList.toggle("simple-controls", simplePaint);
   nextButton.setAttribute("aria-label", simplePaint ? "새로 시작" : "다음 문제");
-  levelName.textContent = state.game === "numberOrder" ? "숫자" : "선택지";
-  levelLabel.textContent = `${state.choiceCount}개`;
+  levelName.textContent = mouseGame ? "쥐" : state.game === "numberOrder" ? "숫자" : "선택지";
+  levelLabel.textContent = `${state.choiceCount}${mouseGame ? "마리" : "개"}`;
+  levelDown.setAttribute("aria-label", mouseGame ? "쥐 줄이기" : "선택지 줄이기");
+  levelUp.setAttribute("aria-label", mouseGame ? "쥐 늘리기" : "선택지 늘리기");
   levelDown.disabled = state.choiceCount === minimumChoices();
   levelUp.disabled = state.choiceCount === maximumChoices();
   updatePrevButton();
@@ -1172,7 +1245,7 @@ function startGame(game) {
   state.game = game;
   const defaultCount = game === "catchMouse" ? 5 : Math.max(2, minimumChoices());
   state.choiceCount = state.gameChoiceCounts.get(game) ?? defaultCount;
-  updateLevelControls();
+  if (game !== "catchMouse") updateLevelControls();
   state.started = true;
   state.score = 0;
   score.textContent = state.score;
@@ -1219,7 +1292,7 @@ sequenceToggle.addEventListener("click", () => {
   renderSequence();
 });
 mouseSpeedInput.addEventListener("input", () => setMouseSpeed(mouseSpeedInput.valueAsNumber));
-window.addEventListener("resize", layoutMice);
+window.addEventListener("resize", resizeMouseBoard);
 startButton.addEventListener("click", () => openScreen({ view: "menu" }));
 gameButtons.forEach((button) => {
   button.addEventListener("click", () => openScreen({ view: "game", game: button.dataset.game }));

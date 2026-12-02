@@ -72,7 +72,7 @@ button {
 .title-wordmark {
   display: grid;
   justify-items: center;
-  gap: clamp(6px, 1.5vw, 12px);
+  gap: 8px;
   color: var(--ink);
 }
 
@@ -81,9 +81,15 @@ button {
   border: 3px solid var(--ink);
   border-radius: 999px;
   background: #ffffff;
-  font-size: clamp(1.25rem, 4vw, 2.4rem);
-  line-height: 1;
+  font: 800 1.5rem/1 var(--body-font);
   box-shadow: 0 8px 18px rgba(26, 34, 50, 0.1);
+}
+
+.wordmark-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 0.18em;
 }
 
 .wordmark-main {
@@ -624,15 +630,11 @@ h1 {
 }
 
 .stage[data-game="catchMouse"] {
-  --mouse-board-columns: 4;
-  --mouse-rows: var(--mouse-rows-narrow, 3);
-  --mouse-zone-min: 66px;
-  --mouse-zone-size: clamp(var(--mouse-zone-min), calc((100cqh - 222px) / var(--mouse-rows)), 116px);
-  --mouse-zone-gap: 6px;
+  --mouse-board-min: 254px;
   --mouse-height: 56px;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(var(--mouse-board-min), 1fr);
   gap: 10px;
-  min-height: max(330px, calc(188px + var(--mouse-rows) * (var(--mouse-zone-min) + var(--mouse-zone-gap))));
+  min-height: calc(188px + var(--mouse-board-min));
 }
 
 .mouse-sample {
@@ -658,6 +660,7 @@ h1 {
 .mouse-sample .mouse-art {
   width: 68px;
   height: 68px;
+  transform: rotate(90deg);
 }
 
 .mouse-coat {
@@ -712,29 +715,20 @@ h1 {
 }
 
 .stage[data-game="catchMouse"] .choices {
-  grid-template-columns: repeat(var(--mouse-board-columns), minmax(0, 1fr));
-  grid-auto-rows: var(--mouse-zone-size);
-  gap: var(--mouse-zone-gap);
-  width: min(100%, 540px);
-  padding: 8px;
+  position: relative;
+  display: block;
+  width: min(100%, 640px);
+  height: 100%;
+  min-height: var(--mouse-board-min);
+  max-height: 460px;
   border: 1px solid #c8d9d0;
   border-radius: 8px;
   background: #edf5ee;
   justify-self: center;
 }
 
-.mouse-zone {
-  position: relative;
-  grid-column: span 2;
-  min-width: 0;
-}
-
-.mouse-zone:nth-child(odd):last-child {
-  grid-column: 2 / span 2;
-}
-
 .mouse-choice {
-  --mouse-width: min(112px, calc(100% - 8px));
+  --mouse-width: min(72px, calc(100% - 8px));
   position: absolute;
   top: 0;
   left: 0;
@@ -1382,10 +1376,10 @@ h1 {
   }
 
   .stage[data-game="catchMouse"] {
-    --mouse-zone-min: 64px;
-    --mouse-zone-size: clamp(var(--mouse-zone-min), calc((100cqh - 34px) / var(--mouse-rows)), 136px);
-    grid-template-rows: minmax(0, 1fr);
-    min-height: max(176px, calc(16px + var(--mouse-rows) * (var(--mouse-zone-min) + var(--mouse-zone-gap))));
+    --mouse-board-min: 216px;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: minmax(var(--mouse-board-min), 1fr);
+    min-height: var(--mouse-board-min);
   }
 
   .stage[data-game="numberOrder"] {
@@ -1427,25 +1421,6 @@ h1 {
     --number-size: 5rem;
     --number-choice-max: 132px;
     column-gap: 32px;
-  }
-}
-
-@media (min-width: 820px) and (orientation: landscape) {
-  .stage[data-game="catchMouse"] {
-    --mouse-board-columns: 6;
-    --mouse-rows: var(--mouse-rows-wide, 2);
-  }
-
-  .mouse-zone:nth-child(odd):last-child {
-    grid-column: auto / span 2;
-  }
-
-  .mouse-zone:nth-child(3n + 1):nth-last-child(2) {
-    grid-column: 2 / span 2;
-  }
-
-  .mouse-zone:nth-child(3n + 1):last-child {
-    grid-column: 3 / span 2;
   }
 }
 
