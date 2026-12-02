@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>신나는 색깔놀이</title>
+    <title>놀이 미술</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,18 +14,23 @@
         <span style="--swatch: #1e88e5"></span>
         <span style="--swatch: #43a047"></span>
       </div>
-      <h1 class="title-wordmark" aria-label="신나는 색깔놀이">
+      <h1 class="title-wordmark" aria-label="신나는 놀이 미술">
         <span class="wordmark-small">신나는</span>
-        <span class="wordmark-main">
-          <span style="--mark: #e53935">색</span><span style="--mark: #fdd835">깔</span><span style="--mark: #1e88e5">놀</span><span style="--mark: #43a047">이</span>
+        <span class="wordmark-words">
+          <span class="wordmark-main">
+            <span style="--mark: #e53935">놀</span><span style="--mark: #fdd835">이</span>
+          </span>
+          <span class="wordmark-main">
+            <span style="--mark: #1e88e5">미</span><span style="--mark: #43a047">술</span>
+          </span>
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.6.3</p>
+      <p class="version">v1.6.7</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
-      <h1>게임을 골라요</h1>
+      <h1>게임을 골라보세요</h1>
       <div class="game-menu" aria-label="게임 선택">
         <section class="menu-group" aria-labelledby="findGames">
           <h2 id="findGames">색깔 찾기</h2>
@@ -184,7 +189,7 @@
     <main id="gameScreen" class="app" aria-live="polite" hidden>
       <header class="topbar">
         <div>
-          <p class="eyebrow">신나는 색깔놀이</p>
+          <p class="eyebrow">놀이 미술</p>
           <h1 id="gameTitle" tabindex="-1">같은 색깔 찾기</h1>
         </div>
         <button id="menuButton" class="tool-button" type="button" aria-label="게임 선택으로 돌아가기" title="게임 선택">
@@ -354,8 +359,8 @@
             </button>
             <div id="mouseMotion" class="mouse-motion" hidden>
               <label for="mouseSpeed">속도</label>
-              <input id="mouseSpeed" type="range" min="0" max="5" step="1" value="2" />
-              <output id="mouseSpeedValue" for="mouseSpeed" aria-hidden="true">2</output>
+              <input id="mouseSpeed" type="range" min="0" max="10" step="1" value="4" />
+              <output id="mouseSpeedValue" for="mouseSpeed" aria-hidden="true">4</output>
             </div>
           </div>
           <div id="paintBaseChoices" class="paint-base-choices" role="group" aria-label="기본 물감 색" hidden></div>
