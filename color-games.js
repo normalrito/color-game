@@ -302,6 +302,7 @@ function buildColorPathRound() {
 }
 
 function renderColorPath(rows) {
+  choices.style.setProperty("--path-rows", rows.length);
   const start = document.createElement("div");
   start.className = "path-bank";
   start.textContent = "출발";
