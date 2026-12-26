@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>놀이 미술</title>
-    <script src="theme.js?v=1.8.1"></script>
-    <link rel="stylesheet" href="styles.css?v=1.8.1" />
+    <script src="theme.js?v=1.9.0"></script>
+    <link rel="stylesheet" href="styles.css?v=1.9.0" />
   </head>
   <body>
     <section id="titleScreen" class="title-screen" aria-label="시작 화면">
@@ -28,7 +28,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.8.1</p>
+      <p class="version">v1.9.0</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -210,6 +210,102 @@
             </button>
           </div>
         </section>
+        <section class="menu-group" aria-labelledby="memoryGames">
+          <h2 id="memoryGames">기억·패턴</h2>
+          <div class="menu-games">
+            <button class="game-select" type="button" data-game="missingColor">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <rect x="5" y="13" width="18" height="22" rx="4" fill="#fa8d87" />
+                  <rect x="27" y="13" width="18" height="22" rx="4" stroke-dasharray="3 4" />
+                  <rect x="49" y="13" width="18" height="22" rx="4" fill="#71b8f4" />
+                </svg>
+              </span>
+              <span>사라진 색</span>
+            </button>
+            <button class="game-select" type="button" data-game="colorMap">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <rect x="17" y="5" width="17" height="17" rx="4" fill="#71b8f4" />
+                  <rect x="38" y="5" width="17" height="17" rx="4" />
+                  <rect x="17" y="26" width="17" height="17" rx="4" />
+                  <rect x="38" y="26" width="17" height="17" rx="4" fill="#fa8d87" />
+                </svg>
+              </span>
+              <span>색깔 지도</span>
+            </button>
+            <button class="game-select" type="button" data-game="memoryPairs">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <rect x="12" y="10" width="21" height="28" rx="4" fill="#e9b2eb" transform="rotate(-10 22 24)" />
+                  <rect x="38" y="10" width="21" height="28" rx="4" fill="#e9b2eb" transform="rotate(10 49 24)" />
+                  <path d="m19 24 3-4 4 3-3 5Zm26-1 4-3 3 4-4 4Z" fill="#ffffff" />
+                </svg>
+              </span>
+              <span>색깔 짝 카드</span>
+            </button>
+            <button class="game-select" type="button" data-game="colorPattern">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <circle cx="10" cy="24" r="6" fill="#fa8d87" />
+                  <circle cx="27" cy="24" r="6" fill="#f8d77d" />
+                  <circle cx="44" cy="24" r="6" fill="#fa8d87" />
+                  <circle cx="61" cy="24" r="6" stroke-dasharray="2 3" />
+                </svg>
+              </span>
+              <span>반복 무늬 채우기</span>
+            </button>
+          </div>
+        </section>
+        <section class="menu-group" aria-labelledby="ruleGames">
+          <h2 id="ruleGames">규칙·비교</h2>
+          <div class="menu-games">
+            <button class="game-select" type="button" data-game="colorCode">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <rect x="7" y="14" width="20" height="20" rx="4" fill="#71b8f4" />
+                  <path d="m32 24 8 0m-3-4 4 4-4 4" />
+                  <path d="M56 11 60 20 69 21 62 27 64 36 56 31 48 36 50 27 43 21 52 20Z" fill="#f8d77d" />
+                </svg>
+              </span>
+              <span>색깔 암호</span>
+            </button>
+            <button class="game-select" type="button" data-game="colorCriteria">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <circle cx="13" cy="24" r="9" fill="#fa8d87" />
+                  <rect x="27" y="15" width="18" height="18" rx="3" fill="#fa8d87" />
+                  <circle cx="59" cy="24" r="9" fill="#71b8f4" />
+                  <path d="M9 9l2 3m6-3-2 3" />
+                </svg>
+              </span>
+              <span>두 가지 조건</span>
+            </button>
+            <button class="game-select" type="button" data-game="colorPath">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <ellipse cx="14" cy="31" rx="9" ry="6" fill="#9bdc9a" />
+                  <ellipse cx="36" cy="22" rx="9" ry="6" fill="#9bdc9a" />
+                  <ellipse cx="58" cy="13" rx="9" ry="6" fill="#9bdc9a" />
+                  <path d="M31 36c4-3 7-3 11 0m5-5c4-3 9-3 13 0" stroke="#71b8f4" />
+                </svg>
+              </span>
+              <span>색깔 길 건너기</span>
+            </button>
+            <button class="game-select" type="button" data-game="balanceDots">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <circle cx="15" cy="17" r="6" fill="#fa8d87" />
+                  <circle cx="15" cy="32" r="6" fill="#fa8d87" />
+                  <path d="M30 21h12m-12 6h12" />
+                  <circle cx="57" cy="17" r="6" fill="#71b8f4" />
+                  <circle cx="57" cy="32" r="6" fill="#71b8f4" />
+                </svg>
+              </span>
+              <span>점 개수 맞추기</span>
+            </button>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -235,11 +331,11 @@
         <div id="gameTools" class="game-tools" role="group" aria-label="게임 도구">
           <button id="voiceToggle" class="tool-button audio-toggle" type="button" aria-label="음성 안내" aria-pressed="true" title="음성 안내">
             <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-              <path class="audio-detail" d="M7 9h10m-10 4h7" />
+              <path d="M4 21v-4.2a7 7 0 0 1-1.5-4.3v-1a6 6 0 0 1 12-.7L16 13h-2v2a2 2 0 0 1-2 2h-2v4" />
+              <circle cx="11" cy="10" r="1" fill="currentColor" stroke="none" />
+              <path class="audio-detail" d="M17.5 10a4 4 0 0 1 0 6M20 8a6.5 6.5 0 0 1 0 10" />
               <path class="mute-slash" d="M3 3l18 18" />
             </svg>
-            <span class="audio-toggle-label" aria-hidden="true">음성 안내</span>
           </button>
           <button id="effectsToggle" class="tool-button audio-toggle" type="button" aria-label="효과음" aria-pressed="true" title="효과음">
             <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -247,7 +343,6 @@
               <path class="audio-detail" d="M16 8.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12" />
               <path class="mute-slash" d="M3 3l18 18" />
             </svg>
-            <span class="audio-toggle-label" aria-hidden="true">효과음</span>
           </button>
           <button id="themeToggle" class="tool-button" type="button" aria-label="다크 모드로 전환" title="다크 모드로 전환">
             <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -373,6 +468,8 @@
           </div>
           <ol id="numberFlow" class="number-flow" aria-label="색깔 숫자 순서" hidden></ol>
           <div id="dotBoard" class="dot-board" role="group" aria-label="색깔 점" hidden></div>
+          <div id="colorGameBoard" class="color-game-board" hidden></div>
+          <button id="memoryReady" class="text-button memory-ready" type="button" hidden>다 봤어요</button>
           <div id="mouseSample" class="mouse-sample" role="img" hidden></div>
           <div id="flowerBed" class="flower-bed" role="group" aria-label="꽃 세 송이" hidden></div>
           <div id="paintBowl" class="paint-bowl" hidden>
@@ -428,6 +525,10 @@
           <span class="button-label">다음 문제</span>
         </button>
       </section>
+      <div id="answerStars" class="answer-stars" aria-hidden="true" hidden>
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+      </div>
     </main>
 
     <template id="flowerArt">
@@ -469,6 +570,7 @@
       </svg>
     </template>
 
-    <script src="script.js?v=1.8.1"></script>
+    <script src="color-games.js?v=1.9.0"></script>
+    <script src="script.js?v=1.9.0"></script>
   </body>
 </html>
