@@ -18,6 +18,7 @@ const gameLabels = {
   findAll: "같은 색 모두 찾기",
   oddColor: "다른 색 하나 찾기",
   catchMouse: "색깔 쥐 잡기",
+  brownMole: "갈색 두더지 잡기",
   wordColor: "글자 색깔 찾기",
   tapCount: "숫자만큼 누르기",
   sequence: "색깔 순서 따라 하기",
@@ -111,6 +112,7 @@ const state = {
   lastWordColorPair: null,
   colorGameRound: null,
   memoryPairTimer: null,
+  moleTimer: null,
   remainingTargets: 0,
   tapGoal: 0,
   tapCount: 0,
@@ -160,6 +162,7 @@ const sequenceStrip = document.querySelector("#sequenceStrip");
 const sequenceToggle = document.querySelector("#sequenceToggle");
 const basketIcon = document.querySelector("#basketIcon");
 const mouseIcon = document.querySelector("#mouseIcon");
+const moleArt = document.querySelector("#moleArt");
 const mouseSample = document.querySelector("#mouseSample");
 const mouseMotion = document.querySelector("#mouseMotion");
 const mouseSpeedInput = document.querySelector("#mouseSpeed");
@@ -1058,6 +1061,8 @@ function cancelRoundAdvance() {
   state.paintDropTimer = null;
   window.clearTimeout(state.memoryPairTimer);
   state.memoryPairTimer = null;
+  window.clearTimeout(state.moleTimer);
+  state.moleTimer = null;
   paintBowl.classList.remove("is-splashing");
   answerStars.hidden = true;
   state.waiting = false;
@@ -1067,7 +1072,7 @@ function updatePrevButton() {
   prevButton.hidden = !(state.game === "mixColors" && state.choiceCount <= 1);
 }
 
-function completeRound(delay = 950) {
+function completeRound(delay = 950, nextRound = renderRound) {
   state.waiting = true;
   syncMousePlayback();
   state.score += 1;
@@ -1076,7 +1081,7 @@ function completeRound(delay = 950) {
   targetCard.classList.add("correct");
   playCorrectSound();
   speak("잘했어요");
-  if (delay !== null) state.nextTimer = window.setTimeout(renderRound, delay);
+  if (delay !== null) state.nextTimer = window.setTimeout(nextRound, delay);
 }
 
 function revealMixResult() {
@@ -1304,7 +1309,8 @@ function updateLevelControls() {
   controls.classList.toggle("simple-controls", simplePaint);
   nextButton.setAttribute("aria-label", simplePaint ? "새로 시작" : "다음 문제");
   levelName.textContent = itemName;
-  levelLabel.textContent = `${state.choiceCount}${colorGame?.unit ?? (mouseGame ? "마리" : "개")}`;
+  levelLabel.textContent = colorGame?.levelLabels?.[state.choiceCount - 1]
+    ?? `${state.choiceCount}${colorGame?.unit ?? (mouseGame ? "마리" : "개")}`;
   levelDown.setAttribute("aria-label", `${itemName} 줄이기`);
   levelUp.setAttribute("aria-label", `${itemName} 늘리기`);
   levelDown.disabled = state.choiceCount === minimumChoices();
@@ -1434,6 +1440,7 @@ function startGame(game) {
   stage.toggleAttribute("data-color-game", Boolean(colorGame));
   wordColorModes.hidden = game !== "wordColor";
   const choiceLabels = {
+    brownMole: "두더지 구멍",
     sortColors: "색깔 바구니",
     shadePaint: "섞을 물감",
     colorMap: "색깔 지도 칸",

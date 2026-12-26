@@ -1,4 +1,8 @@
 const colorGames = {
+  brownMole: {
+    build: buildBrownMoleRound, render: renderBrownMoles, min: 1, max: 3, initial: 1,
+    itemName: "속도", levelLabels: ["느림", "보통", "빠름"],
+  },
   missingColor: { build: buildMissingColorRound, min: 2, max: 4, initial: 3, itemName: "색 카드" },
   colorMap: { build: buildColorMapRound, render: renderColorMapChoices, min: 1, max: 3, initial: 2, itemName: "외울 색" },
   memoryPairs: { build: buildMemoryPairsRound, render: renderMemoryPairs, min: 2, max: 5, initial: 3, itemName: "카드 짝", unit: "쌍" },
@@ -19,6 +23,11 @@ const colorGameShapes = [
 ];
 
 const mapPositions = ["왼쪽 위", "오른쪽 위", "왼쪽 아래", "오른쪽 아래"];
+const molePaces = [
+  { visible: 2300, pause: 600 },
+  { visible: 1700, pause: 500 },
+  { visible: 1200, pause: 400 },
+];
 
 function showColorGameBoard(layout, ...items) {
   colorGameBoard.className = `color-game-board ${layout}`;
@@ -42,6 +51,83 @@ function makeColorGameGlyph(shape, color) {
   glyph.setAttribute("aria-hidden", "true");
   if (color) glyph.style.color = color.value;
   return glyph;
+}
+
+function buildBrownMoleRound() {
+  const target = findColor("갈색");
+  const distractions = ["노란색", "파란색"].map(findColor);
+  state.colorGameRound = { target, distractions };
+  showColorGameBoard("color-strip", makeColorTile(target));
+  prompt.textContent = "갈색 두더지만 잡아요";
+  return Array.from({ length: 6 }, (_, index) => index);
+}
+
+function renderBrownMoles(positions) {
+  const { target, distractions } = state.colorGameRound;
+  const pace = molePaces[state.choiceCount - 1];
+  let active = null;
+  let previousIndex = -1;
+  let otherMolesInRow = 0;
+  const holes = positions.map((index) => {
+    const hole = document.createElement("button");
+    hole.type = "button";
+    hole.className = "mole-hole";
+    hole.setAttribute("aria-label", `${index + 1}번 빈 구멍`);
+    hole.append(moleArt.content.cloneNode(true));
+    hole.addEventListener("click", () => {
+      if (state.waiting || active?.index !== index) return;
+      if (active.color !== target) {
+        if (!hole.classList.contains("wrong")) markWrong(hole);
+        return;
+      }
+
+      window.clearTimeout(state.moleTimer);
+      state.moleTimer = null;
+      hideMole();
+      completeRound(800, () => {
+        cancelRoundAdvance();
+        showMole();
+      });
+    });
+    choices.append(hole);
+    return hole;
+  });
+
+  function schedule(callback, delay) {
+    state.moleTimer = window.setTimeout(() => {
+      state.moleTimer = null;
+      callback();
+    }, delay);
+  }
+
+  function hideMole() {
+    const { index } = active;
+    holes[index].classList.remove("has-mole", "wrong");
+    holes[index].setAttribute("aria-label", `${index + 1}번 빈 구멍`);
+    active = null;
+  }
+
+  function showMole() {
+    const firstMole = previousIndex < 0;
+    const index = firstMole
+      ? randomInt(0, holes.length - 1)
+      : (previousIndex + randomInt(1, holes.length - 1)) % holes.length;
+    const isTarget = firstMole || otherMolesInRow === 2 || randomInt(0, 1) === 0;
+    const color = isTarget ? target : distractions[randomInt(0, distractions.length - 1)];
+    previousIndex = index;
+    otherMolesInRow = isTarget ? 0 : otherMolesInRow + 1;
+    active = { index, color };
+
+    holes[index].style.setProperty("--mole-color", color.value);
+    holes[index].setAttribute("aria-label", `${index + 1}번 구멍 ${color.name} 두더지`);
+    holes[index].classList.add("has-mole");
+    schedule(() => {
+      hideMole();
+      schedule(showMole, pace.pause);
+    }, pace.visible);
+  }
+
+  schedule(showMole, 750);
 }
 
 function buildMissingColorRound() {

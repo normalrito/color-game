@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>놀이 미술</title>
-    <script src="theme.js?v=1.9.0"></script>
-    <link rel="stylesheet" href="styles.css?v=1.9.0" />
+    <script src="theme.js?v=1.9.1"></script>
+    <link rel="stylesheet" href="styles.css?v=1.9.1" />
   </head>
   <body>
     <section id="titleScreen" class="title-screen" aria-label="시작 화면">
@@ -28,7 +28,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.9.0</p>
+      <p class="version">v1.9.1</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -89,6 +89,17 @@
                 </svg>
               </span>
               <span>색깔 쥐 잡기</span>
+            </button>
+            <button class="game-select" type="button" data-game="brownMole">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <ellipse cx="36" cy="38" rx="25" ry="6" fill="#c79977" />
+                  <path d="M19 37V24a17 17 0 0 1 34 0v13c-10 5-24 5-34 0Z" fill="#99694f" />
+                  <ellipse cx="36" cy="29" rx="9" ry="6" fill="#f7d7b9" />
+                  <path d="M29 22h.1m14 0h.1m-9 5h4" stroke-width="3" />
+                </svg>
+              </span>
+              <span>갈색 두더지 잡기</span>
             </button>
             <button class="game-select" type="button" data-game="wordColor">
               <span class="menu-icon" aria-hidden="true">
@@ -570,7 +581,20 @@
       </svg>
     </template>
 
-    <script src="color-games.js?v=1.9.0"></script>
-    <script src="script.js?v=1.9.0"></script>
+    <template id="moleArt">
+      <svg class="mole-art" viewBox="0 0 72 58" aria-hidden="true" focusable="false">
+        <path class="mole-fur" d="M11 53V34C11 17 22 8 36 8s25 9 25 26v19c-11 5-39 5-50 0Z" />
+        <path d="M29 10c2-4 4-5 7-6m-1 5c3-3 6-3 8-3" />
+        <ellipse class="mole-muzzle" cx="36" cy="37" rx="14" ry="10" />
+        <circle cx="25" cy="28" r="2" fill="#27212a" stroke="none" />
+        <circle cx="47" cy="28" r="2" fill="#27212a" stroke="none" />
+        <ellipse cx="36" cy="33" rx="4.5" ry="3" fill="#50343a" stroke="none" />
+        <path d="M31 40c3 3 7 3 10 0m-5-4v3" />
+        <path class="mole-fur" d="M17 51c0-5 9-6 12-2m14 0c3-4 12-3 12 2" />
+      </svg>
+    </template>
+
+    <script src="color-games.js?v=1.9.1"></script>
+    <script src="script.js?v=1.9.1"></script>
   </body>
 </html>
