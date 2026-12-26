@@ -1274,14 +1274,14 @@ h1 {
   min-height: 82px;
   padding: 6px;
   border: 2px solid var(--line);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--panel);
 }
 
 .mouse-art {
   display: block;
   stroke: #202b3d;
-  stroke-width: 3.3;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
@@ -1298,22 +1298,23 @@ h1 {
 }
 
 .mouse-inner-ear {
-  fill: #f4aab7;
+  fill: #ffacb9;
   stroke: none;
 }
 
 .mouse-eye {
-  fill: #202b3d;
+  fill: #172334;
   stroke: #ffffff;
   stroke-width: 1;
 }
 
 .mouse-tail {
-  stroke: #927076;
+  stroke: #b76878;
+  stroke-width: 3.4;
 }
 
 .mouse-whiskers {
-  stroke-width: 1.8;
+  stroke-width: 1.6;
 }
 
 .stage[data-game="catchMouse"] .target-meta {
@@ -1357,7 +1358,7 @@ h1 {
   min-height: var(--mouse-board-min);
   max-height: 460px;
   border: 1px solid #c8d9d0;
-  border-radius: 8px;
+  border-radius: 18px;
   background: #edf5ee;
   justify-self: center;
 }
@@ -2049,6 +2050,36 @@ h1 {
   .stage:is([data-options="7"], [data-options="8"]) .answer-grid {
     --columns: 4;
     --choice-rows: 2;
+  }
+}
+
+/* Only games with a separate clue and answers use the two-pane layout. */
+@media (orientation: landscape) and (min-width: 460px) and (min-height: 500px) {
+  .stage:has(> .answer-grid):not([data-game="oddColor"], [data-game="memoryPairs"]) {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(0, 1fr);
+    --stage-gap: clamp(16px, 3vw, 40px);
+    --target-size: min(36cqw, 100cqh - 60px, 292px);
+    --choice-space: calc(100cqh - 18px);
+    --choice-max: clamp(120px, 24vmin, 208px);
+    --choice-gap: clamp(12px, 2.4vmin, 22px);
+  }
+
+  .stage:is([data-options="3"], [data-options="4"]):not([data-game="oddColor"]) .answer-grid {
+    --columns: 2;
+    --choice-rows: 2;
+  }
+
+  .stage[data-game="numberOrder"] {
+    --number-size: clamp(2rem, 6cqw, 4rem);
+  }
+
+  .color-criteria-cue {
+    width: min(72%, 68cqh, 224px);
+  }
+
+  .dot-board {
+    width: min(100%, 85cqh, 332px);
   }
 }
 
