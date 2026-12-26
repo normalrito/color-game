@@ -18,16 +18,20 @@ const gameLabels = {
   findAll: "같은 색 모두 찾기",
   oddColor: "다른 색 하나 찾기",
   catchMouse: "색깔 쥐 잡기",
+  wordColor: "글자 색깔 찾기",
   tapCount: "숫자만큼 누르기",
   sequence: "색깔 순서 따라 하기",
   numberOrder: "알록달록 숫자 순서",
   sortColors: "색깔 바구니",
+  compareDots: "어느 색이 더 많을까?",
   mixColors: "색 섞기 퀴즈",
   paintFruit: "과일 칠하기",
   flowerGarden: "톡톡 꽃밭",
   shadePaint: "밝고 어두운 물감",
 };
 
+const wordColorPalette = ["빨간색", "파란색", "초록색", "보라색"].map(findColor);
+const dotPalette = ["빨간색", "파란색", "노란색", "초록색", "보라색"].map(findColor);
 const flowerPalette = ["분홍색", "노란색", "파란색", "보라색", "주황색"].map(findColor);
 const flowerCount = 3;
 const paintBasePalette = [
@@ -80,12 +84,15 @@ const state = {
   score: 0,
   choiceCount: 2,
   target: colors[0],
-  sound: true,
+  voice: true,
+  effects: true,
   waiting: false,
   nextTimer: null,
   started: false,
   game: "matchOne",
   gameChoiceCounts: new Map(),
+  wordColorMode: "ink",
+  wordColorNextRule: "ink",
   remainingTargets: 0,
   tapGoal: 0,
   tapCount: 0,
@@ -117,6 +124,8 @@ const startButton = document.querySelector("#startButton");
 const gameButtons = document.querySelectorAll(".game-select");
 const gameTitle = document.querySelector("#gameTitle");
 const stage = document.querySelector(".stage");
+const wordColorModes = document.querySelector("#wordColorModes");
+const wordColorModeButtons = wordColorModes.querySelectorAll("button");
 const prompt = document.querySelector("#prompt");
 const targetCard = document.querySelector("#targetCard");
 const mixLayer = document.querySelector("#mixLayer");
@@ -126,6 +135,7 @@ const mixResult = document.querySelector("#mixResult");
 const targetCount = document.querySelector("#targetCount");
 const targetName = document.querySelector("#targetName");
 const numberFlow = document.querySelector("#numberFlow");
+const dotBoard = document.querySelector("#dotBoard");
 const sequenceStrip = document.querySelector("#sequenceStrip");
 const sequenceToggle = document.querySelector("#sequenceToggle");
 const basketIcon = document.querySelector("#basketIcon");
@@ -155,9 +165,11 @@ const homeButton = document.querySelector("#homeButton");
 const menuButton = document.querySelector("#menuButton");
 const moreButton = document.querySelector("#moreButton");
 const gameTools = document.querySelector("#gameTools");
-const soundToggle = document.querySelector("#soundToggle");
+const voiceToggle = document.querySelector("#voiceToggle");
+const effectsToggle = document.querySelector("#effectsToggle");
 const nextButton = document.querySelector("#nextButton");
 let audioContext;
+let effectsOutput;
 
 function shuffle(items) {
   const shuffled = [...items];
@@ -176,8 +188,30 @@ function findColor(name) {
   return colors.find((color) => color.name === name);
 }
 
+function setupAudioToggle(button, channel, onChange) {
+  const storageKey = `play-art-${channel}`;
+  try {
+    state[channel] = window.localStorage.getItem(storageKey) !== "off";
+  } catch {
+    // A local file can run without storage.
+  }
+
+  button.setAttribute("aria-pressed", String(state[channel]));
+  button.addEventListener("click", () => {
+    const enabled = !state[channel];
+    state[channel] = enabled;
+    button.setAttribute("aria-pressed", String(enabled));
+    onChange(enabled);
+    try {
+      window.localStorage.setItem(storageKey, enabled ? "on" : "off");
+    } catch {
+      // Keep the setting active for the current page.
+    }
+  });
+}
+
 function speak(text) {
-  if (!state.sound || !("speechSynthesis" in window)) return;
+  if (!state.voice || !("speechSynthesis" in window)) return;
 
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
@@ -187,10 +221,19 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-function playTone(frequency, startTime, duration, type = "sine", volume = 0.18) {
-  if (!state.sound) return;
+function getEffectsContext() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!state.effects || !AudioContext) return null;
 
-  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioContext) {
+    audioContext = new AudioContext();
+    effectsOutput = audioContext.createGain();
+    effectsOutput.connect(audioContext.destination);
+  }
+  return audioContext;
+}
+
+function playTone(frequency, startTime, duration, type = "sine", volume = 0.18) {
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
 
@@ -201,31 +244,31 @@ function playTone(frequency, startTime, duration, type = "sine", volume = 0.18) 
   gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
   oscillator.connect(gain);
-  gain.connect(audioContext.destination);
+  gain.connect(effectsOutput);
   oscillator.start(startTime);
   oscillator.stop(startTime + duration + 0.03);
 }
 
 function playCorrectSound() {
-  if (!state.sound) return;
-  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-  const now = audioContext.currentTime;
+  const context = getEffectsContext();
+  if (!context) return;
+  const now = context.currentTime;
   playTone(523.25, now, 0.16, "triangle");
   playTone(659.25, now + 0.14, 0.16, "triangle");
   playTone(783.99, now + 0.28, 0.24, "triangle");
 }
 
 function playWrongSound() {
-  if (!state.sound) return;
-  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-  const now = audioContext.currentTime;
+  const context = getEffectsContext();
+  if (!context) return;
+  const now = context.currentTime;
   playTone(220, now, 0.16, "square", 0.1);
   playTone(164.81, now + 0.15, 0.22, "square", 0.1);
 }
 
 function updateChoiceGrid() {
   // The mixing lesson can show two source cards after revealing the result.
-  const count = Math.max(2, state.choiceCount);
+  const count = state.game === "compareDots" ? 2 : Math.max(2, state.choiceCount);
   const shortRow = state.game === "oddColor" || state.game === "numberOrder";
   const columns = count <= 4 ? (shortRow ? count : 2) : count <= 9 ? 3 : 4;
   stage.style.setProperty("--choice-columns", columns);
@@ -297,6 +340,22 @@ function buildMatchOneRound() {
   setTarget(target);
   prompt.textContent = "같은 색깔을 찾아 보세요";
   return shuffle(selected.map((color) => makeChoice(color, color.name === target.name)));
+}
+
+function buildWordColorRound() {
+  const [ink, word, ...otherColors] = shuffle(wordColorPalette);
+  const selected = [ink, word, ...otherColors].slice(0, state.choiceCount);
+  const alternating = state.wordColorMode === "alternate";
+  const rule = alternating ? state.wordColorNextRule : state.wordColorMode;
+  const matchWord = rule === "word";
+  if (alternating) state.wordColorNextRule = matchWord ? "ink" : "word";
+
+  targetCard.hidden = true;
+  targetName.textContent = word.name;
+  targetName.style.setProperty("--word-ink", ink.value);
+  prompt.textContent = matchWord ? "글자를 읽고 맞는 색을 골라요" : "글자가 쓰인 색을 골라요";
+  const answer = matchWord ? word : ink;
+  return shuffle(selected.map((color) => makeChoice(color, color === answer)));
 }
 
 function buildFindAllRound() {
@@ -503,6 +562,28 @@ function buildTapCountRound() {
   setTarget(target, String(state.tapGoal));
   prompt.textContent = `${target.name}을 ${state.tapGoal}번 눌러 보세요`;
   return shuffle(selected.map((color) => makeChoice(color, color.name === target.name)));
+}
+
+function buildCompareDotsRound() {
+  const [more, fewer] = shuffle(dotPalette);
+  const fewerCount = randomInt(1, Math.floor((state.choiceCount - 1) / 2));
+  const moreCount = state.choiceCount - fewerCount;
+  const dots = shuffle([...Array(moreCount).fill(more), ...Array(fewerCount).fill(fewer)]);
+
+  targetCard.hidden = true;
+  targetName.hidden = true;
+  dotBoard.hidden = false;
+  dotBoard.replaceChildren();
+  prompt.textContent = "어떤 색 점이 더 많나요?";
+  for (const color of dots) {
+    const dot = document.createElement("span");
+    dot.className = "count-dot";
+    dot.setAttribute("role", "img");
+    dot.setAttribute("aria-label", color.name);
+    showSwatch(dot, color.value);
+    dotBoard.append(dot);
+  }
+  return shuffle([makeChoice(more, true), makeChoice(fewer, false)]);
 }
 
 function showNextNumber() {
@@ -790,10 +871,12 @@ function buildRound() {
   if (state.game === "findAll") return buildFindAllRound();
   if (state.game === "oddColor") return buildOddColorRound();
   if (state.game === "catchMouse") return buildMouseRound();
+  if (state.game === "wordColor") return buildWordColorRound();
   if (state.game === "tapCount") return buildTapCountRound();
   if (state.game === "sequence") return buildSequenceRound();
   if (state.game === "numberOrder") return buildNumberRound();
   if (state.game === "sortColors") return buildBasketRound();
+  if (state.game === "compareDots") return buildCompareDotsRound();
   if (state.game === "mixColors") return buildMixRound();
   if (state.game === "paintFruit") return buildFruitRound();
   if (state.game === "flowerGarden") return buildFlowerRound();
@@ -893,6 +976,7 @@ function renderRound() {
   targetName.hidden = false;
   targetCount.hidden = true;
   numberFlow.hidden = true;
+  dotBoard.hidden = true;
   flowerBed.hidden = true;
   paintBowl.hidden = true;
   paintBaseChoices.hidden = true;
@@ -1133,27 +1217,31 @@ function checkAnswer(choice, button) {
 
 function minimumChoices() {
   if (state.game === "mixColors") return 0;
-  if (state.game === "findAll" || state.game === "oddColor" || state.game === "numberOrder") return 3;
+  if (state.game === "findAll" || state.game === "oddColor" || state.game === "numberOrder" || state.game === "compareDots") return 3;
   return 2;
 }
 
 function maximumChoices() {
   if (state.game === "numberOrder") return 10;
+  if (state.game === "compareDots") return 12;
+  if (state.game === "wordColor") return wordColorPalette.length;
   return state.game === "catchMouse" ? measureMouseBoard().capacity : colors.length;
 }
 
 function updateLevelControls() {
   const simplePaint = state.game === "flowerGarden" || state.game === "shadePaint";
   const mouseGame = state.game === "catchMouse";
+  const itemNames = { catchMouse: "쥐", numberOrder: "숫자", compareDots: "색 점" };
+  const itemName = itemNames[state.game] ?? "선택지";
   levelDown.hidden = simplePaint;
   levelUp.hidden = simplePaint;
   levelName.parentElement.hidden = simplePaint;
   controls.classList.toggle("simple-controls", simplePaint);
   nextButton.setAttribute("aria-label", simplePaint ? "새로 시작" : "다음 문제");
-  levelName.textContent = mouseGame ? "쥐" : state.game === "numberOrder" ? "숫자" : "선택지";
+  levelName.textContent = itemName;
   levelLabel.textContent = `${state.choiceCount}${mouseGame ? "마리" : "개"}`;
-  levelDown.setAttribute("aria-label", mouseGame ? "쥐 줄이기" : "선택지 줄이기");
-  levelUp.setAttribute("aria-label", mouseGame ? "쥐 늘리기" : "선택지 늘리기");
+  levelDown.setAttribute("aria-label", `${itemName} 줄이기`);
+  levelUp.setAttribute("aria-label", `${itemName} 늘리기`);
   levelDown.disabled = state.choiceCount === minimumChoices();
   levelUp.disabled = state.choiceCount === maximumChoices();
   updatePrevButton();
@@ -1185,6 +1273,7 @@ function updateLevel(nextCount) {
 function resetGame() {
   state.score = 0;
   score.textContent = state.score;
+  state.wordColorNextRule = "ink";
   renderRound();
 }
 
@@ -1270,23 +1359,35 @@ function openScreen(screen) {
 
 function startGame(game) {
   state.game = game;
-  const defaultCount = game === "catchMouse" ? 5 : Math.max(2, minimumChoices());
+  const defaultCount = game === "catchMouse" || game === "compareDots" ? 5 : Math.max(2, minimumChoices());
   state.choiceCount = state.gameChoiceCounts.get(game) ?? defaultCount;
   if (game !== "catchMouse") updateLevelControls();
   state.started = true;
-  state.score = 0;
-  score.textContent = state.score;
   gameTitle.textContent = gameLabels[game];
   stage.dataset.game = game;
+  wordColorModes.hidden = game !== "wordColor";
   const choiceLabels = { sortColors: "색깔 바구니", shadePaint: "섞을 물감" };
   choices.setAttribute("aria-label", choiceLabels[game] ?? "색깔 선택");
   titleScreen.hidden = true;
   menuScreen.hidden = true;
   gameScreen.hidden = false;
-  renderRound();
+  resetGame();
   gameTitle.focus();
 }
 
+wordColorModeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const mode = button.dataset.mode;
+    if (mode === state.wordColorMode) return;
+
+    state.wordColorMode = mode;
+    state.wordColorNextRule = "ink";
+    for (const modeButton of wordColorModeButtons) {
+      modeButton.setAttribute("aria-pressed", String(modeButton === button));
+    }
+    renderRound();
+  });
+});
 levelDown.addEventListener("click", () => updateLevel(state.choiceCount - 1));
 levelUp.addEventListener("click", () => updateLevel(state.choiceCount + 1));
 prevButton.addEventListener("click", handlePrevious);
@@ -1324,15 +1425,12 @@ startButton.addEventListener("click", () => openScreen({ view: "menu" }));
 gameButtons.forEach((button) => {
   button.addEventListener("click", () => openScreen({ view: "game", game: button.dataset.game }));
 });
-soundToggle.addEventListener("click", () => {
-  state.sound = !state.sound;
-  soundToggle.setAttribute("aria-pressed", String(state.sound));
-  soundToggle.setAttribute("aria-label", state.sound ? "소리 켜짐" : "소리 꺼짐");
-  soundToggle.classList.toggle("is-sound-on", state.sound);
-  soundToggle.classList.toggle("is-sound-off", !state.sound);
-  if (!state.sound && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+setupAudioToggle(voiceToggle, "voice", (enabled) => {
+  if (enabled) speak(prompt.textContent);
+  else window.speechSynthesis?.cancel();
+});
+setupAudioToggle(effectsToggle, "effects", (enabled) => {
+  if (effectsOutput) effectsOutput.gain.value = enabled ? 1 : 0;
 });
 window.addEventListener("popstate", (event) => showScreen(event.state));
 if (window.history.state?.view) {

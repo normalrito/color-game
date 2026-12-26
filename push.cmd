@@ -16,10 +16,6 @@ git --no-pager log --oneline "@{upstream}..HEAD"
 if errorlevel 1 goto failed
 echo(
 
-choice /c YN /n /m "Commit and push these updates? [Y/N] "
-if not errorlevel 1 goto failed
-if errorlevel 2 goto cancelled
-
 git add -A -- %gameFiles%
 if errorlevel 1 goto failed
 
@@ -40,10 +36,6 @@ goto done
 :no_upstream
 echo Could not find an upstream branch. Check Git and the branch setup.
 goto failed
-
-:cancelled
-echo Cancelled.
-goto done
 
 :failed
 echo(

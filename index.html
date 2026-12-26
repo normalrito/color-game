@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>놀이 미술</title>
-    <script src="theme.js?v=1.6.9"></script>
-    <link rel="stylesheet" href="styles.css?v=1.6.9" />
+    <script src="theme.js?v=1.8.1"></script>
+    <link rel="stylesheet" href="styles.css?v=1.8.1" />
   </head>
   <body>
     <section id="titleScreen" class="title-screen" aria-label="시작 화면">
@@ -28,7 +28,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.6.9</p>
+      <p class="version">v1.8.1</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -90,6 +90,12 @@
               </span>
               <span>색깔 쥐 잡기</span>
             </button>
+            <button class="game-select" type="button" data-game="wordColor">
+              <span class="menu-icon" aria-hidden="true">
+                <span class="menu-word-sample">초록</span>
+              </span>
+              <span>글자 색깔 찾기</span>
+            </button>
           </div>
         </section>
         <section class="menu-group" aria-labelledby="orderGames">
@@ -140,6 +146,18 @@
                 </svg>
               </span>
               <span>색깔 바구니</span>
+            </button>
+            <button class="game-select" type="button" data-game="compareDots">
+              <span class="menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 72 48" focusable="false">
+                  <circle cx="16" cy="15" r="7" fill="#fa8d87" />
+                  <circle cx="33" cy="15" r="7" fill="#fa8d87" />
+                  <circle cx="24.5" cy="32" r="7" fill="#fa8d87" />
+                  <circle cx="53" cy="15" r="7" fill="#71b8f4" />
+                  <circle cx="53" cy="32" r="7" fill="#71b8f4" />
+                </svg>
+              </span>
+              <span>어느 색이 더 많을까?</span>
             </button>
           </div>
         </section>
@@ -215,13 +233,21 @@
           </svg>
         </button>
         <div id="gameTools" class="game-tools" role="group" aria-label="게임 도구">
-          <button id="soundToggle" class="tool-button is-sound-on" type="button" aria-label="소리 켜짐" aria-pressed="true" title="소리">
-            <svg class="sound-icon" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M4 9v6h4l5 4V5L8 9H4z" />
-              <path class="sound-wave" d="M16 8.5a5 5 0 0 1 0 7" />
-              <path class="sound-wave" d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+          <button id="voiceToggle" class="tool-button audio-toggle" type="button" aria-label="음성 안내" aria-pressed="true" title="음성 안내">
+            <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+              <path class="audio-detail" d="M7 9h10m-10 4h7" />
               <path class="mute-slash" d="M3 3l18 18" />
             </svg>
+            <span class="audio-toggle-label" aria-hidden="true">음성 안내</span>
+          </button>
+          <button id="effectsToggle" class="tool-button audio-toggle" type="button" aria-label="효과음" aria-pressed="true" title="효과음">
+            <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" />
+              <path class="audio-detail" d="M16 8.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12" />
+              <path class="mute-slash" d="M3 3l18 18" />
+            </svg>
+            <span class="audio-toggle-label" aria-hidden="true">효과음</span>
           </button>
           <button id="themeToggle" class="tool-button" type="button" aria-label="다크 모드로 전환" title="다크 모드로 전환">
             <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -243,6 +269,11 @@
 
       <section class="stage" aria-labelledby="prompt">
         <div class="target-wrap">
+          <div id="wordColorModes" class="word-color-modes" role="group" aria-label="글자 색깔 게임 모드" hidden>
+            <button type="button" data-mode="ink" aria-pressed="true">글자 색</button>
+            <button type="button" data-mode="word" aria-pressed="false">색 이름</button>
+            <button type="button" data-mode="alternate" aria-pressed="false">번갈아</button>
+          </div>
           <p id="prompt" class="prompt">같은 색깔을 찾아 보세요</p>
           <div id="targetCard" class="target-card" aria-label="찾아야 할 색깔">
             <div id="mixLayer" class="mix-layer" hidden>
@@ -341,6 +372,7 @@
             </svg>
           </div>
           <ol id="numberFlow" class="number-flow" aria-label="색깔 숫자 순서" hidden></ol>
+          <div id="dotBoard" class="dot-board" role="group" aria-label="색깔 점" hidden></div>
           <div id="mouseSample" class="mouse-sample" role="img" hidden></div>
           <div id="flowerBed" class="flower-bed" role="group" aria-label="꽃 세 송이" hidden></div>
           <div id="paintBowl" class="paint-bowl" hidden>
@@ -437,6 +469,6 @@
       </svg>
     </template>
 
-    <script src="script.js?v=1.6.9"></script>
+    <script src="script.js?v=1.8.1"></script>
   </body>
 </html>
