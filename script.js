@@ -1522,3 +1522,20 @@ if (window.history.state?.view) {
 } else {
   window.history.replaceState({ view: "title" }, "");
 }
+
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+  async function checkOfflineVersion() {
+    if (!navigator.onLine || document.hidden) return;
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+      if (registration.active && !registration.installing) await registration.update();
+    } catch (error) {
+      // The current game can continue even if the network or storage is unavailable.
+      console.warn("오프라인 버전 확인 실패", error);
+    }
+  }
+
+  window.addEventListener("online", checkOfflineVersion);
+  document.addEventListener("visibilitychange", checkOfflineVersion);
+  checkOfflineVersion();
+}

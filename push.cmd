@@ -2,7 +2,7 @@
 setlocal
 pushd "%~dp0" || exit /b 1
 
-set "gameFiles=index.html styles.css script.js color-games.js theme.js assets push.cmd"
+set "gameFiles=index.html styles.css script.js color-games.js theme.js sw.js assets push.cmd"
 
 git rev-parse --verify --quiet "@{upstream}" >nul 2>&1
 if errorlevel 1 goto no_upstream
