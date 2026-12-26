@@ -1,5 +1,5 @@
 // Bump this together with the asset versions in index.html for each release.
-const version = "1.9.3";
+const version = "1.9.8";
 const scope = self.registration.scope;
 const prefix = `color-game:${scope}:`;
 const cacheName = prefix + version;

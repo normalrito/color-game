@@ -33,7 +33,7 @@ const gameLabels = {
   colorMap: "색깔 지도",
   memoryPairs: "색깔 짝 카드",
   colorPattern: "반복 무늬 채우기",
-  colorCode: "색깔 암호",
+  balloons: "색깔 풍선 터뜨리기",
   colorCriteria: "두 가지 조건",
   colorPath: "색깔 길 건너기",
   balanceDots: "점 개수 맞추기",
@@ -390,7 +390,7 @@ function buildWordColorRound() {
   targetCard.hidden = true;
   targetName.textContent = word.name;
   targetName.style.setProperty("--word-ink", ink.value);
-  prompt.textContent = matchWord ? "글자를 읽고 맞는 색을 골라요" : "글자가 쓰인 색을 골라요";
+  prompt.textContent = matchWord ? "글자를 읽고 맞는 색을 골라 보세요" : "글자의 색을 골라 보세요";
   const answer = matchWord ? word : ink;
   return shuffle(selected.map((color) => makeChoice(color, color === answer)));
 }
@@ -611,7 +611,7 @@ function buildCompareDotsRound() {
   targetName.hidden = true;
   dotBoard.hidden = false;
   dotBoard.replaceChildren();
-  prompt.textContent = "어떤 색 점이 더 많나요?";
+  prompt.textContent = "점이 더 많은 색을 골라 보세요";
   for (const color of dots) {
     const dot = document.createElement("span");
     dot.className = "count-dot";
@@ -985,7 +985,7 @@ function renderChoices(roundChoices) {
     } else if (choice.shape) {
       button.classList.add("glyph-choice");
       button.append(makeColorGameGlyph(choice.shape, choice.color));
-      button.setAttribute("aria-label", choice.color ? `${choice.color.name} ${choice.shape.name}` : choice.shape.name);
+      button.setAttribute("aria-label", `${choice.color.name} ${choice.shape.name}`);
     } else {
       showSwatch(button, choice.color.value);
       button.setAttribute("aria-label", choice.label ?? choice.color.name);
@@ -1388,12 +1388,83 @@ function handleNext() {
   renderRound();
 }
 
+function setupScreenWakeLock() {
+  if (!navigator.wakeLock?.request) return () => {};
+
+  const button = document.querySelector("#wakeToggle");
+  const key = "play-art-keep-awake";
+  let enabled = false;
+  let lock = null;
+  let pending = false;
+  try {
+    enabled = localStorage.getItem(key) === "on";
+  } catch {
+    // Keep the preference in memory if storage is blocked.
+  }
+
+  function displayStatus() {
+    button.setAttribute("aria-pressed", String(Boolean(lock)));
+    button.title = lock ? "화면 꺼짐 방지 켜짐" : enabled
+      ? "화면 꺼짐 방지 대기 중" : "화면 꺼짐 방지 꺼짐";
+  }
+
+  function shouldStayAwake() {
+    return enabled && state.started && document.visibilityState === "visible";
+  }
+
+  function release() {
+    const previous = lock;
+    lock = null;
+    displayStatus();
+    previous?.release().catch(() => {});
+  }
+
+  async function sync() {
+    if (!shouldStayAwake()) return release();
+    if (pending || lock) return;
+    pending = true;
+    try {
+      const acquired = await navigator.wakeLock.request("screen");
+      lock = acquired;
+      acquired.addEventListener("release", () => {
+        if (lock !== acquired) return;
+        lock = null;
+        displayStatus();
+      }, { once: true });
+      if (!shouldStayAwake()) release();
+      else displayStatus();
+    } catch {
+      button.title = "화면 꺼짐 방지를 사용할 수 없어요. 눌러서 다시 시도하세요";
+    } finally {
+      pending = false;
+    }
+  }
+
+  button.hidden = false;
+  displayStatus();
+  button.addEventListener("click", () => {
+    enabled = !lock && !pending;
+    try {
+      localStorage.setItem(key, enabled ? "on" : "off");
+    } catch {
+      // The toggle still works for this session.
+    }
+    displayStatus();
+    sync();
+  });
+  document.addEventListener("visibilitychange", sync);
+  window.addEventListener("pagehide", release);
+  window.addEventListener("pageshow", sync);
+  return sync;
+}
+
 function leaveGame() {
   if (!state.started) return;
   cancelRoundAdvance();
   clearMice();
   window.speechSynthesis?.cancel();
   state.started = false;
+  syncScreenWakeLock();
   choices.innerHTML = "";
 }
 
@@ -1401,7 +1472,7 @@ function setToolsOpen(open) {
   moreButton.setAttribute("aria-expanded", String(open));
 }
 
-function showScreen(screen) {
+function showScreen(screen, restoring = false) {
   const activeGame = state.started ? state.game : null;
   setToolsOpen(false);
   if (screen?.view === "game" && Object.hasOwn(gameLabels, screen.game)) {
@@ -1415,6 +1486,7 @@ function showScreen(screen) {
   gameScreen.hidden = true;
   menuScreen.hidden = !showMenu;
   titleScreen.hidden = showMenu;
+  if (restoring) return;
   if (showMenu) {
     const previousGame = Array.from(gameButtons).find((button) => button.dataset.game === activeGame);
     (previousGame ?? gameButtons[0]).focus();
@@ -1445,7 +1517,7 @@ function startGame(game) {
     shadePaint: "섞을 물감",
     colorMap: "색깔 지도 칸",
     memoryPairs: "뒤집을 카드",
-    colorCode: "그림 선택",
+    balloons: "풍선 선택",
     colorCriteria: "도형 선택",
     colorPath: "개구리가 밟을 돌",
     balanceDots: "더할 점 선택",
@@ -1454,6 +1526,7 @@ function startGame(game) {
   titleScreen.hidden = true;
   menuScreen.hidden = true;
   gameScreen.hidden = false;
+  syncScreenWakeLock();
   resetGame();
   gameTitle.focus();
 }
@@ -1516,9 +1589,10 @@ setupAudioToggle(voiceToggle, "voice", (enabled) => {
 setupAudioToggle(effectsToggle, "effects", (enabled) => {
   if (effectsOutput) effectsOutput.gain.value = enabled ? 1 : 0;
 });
+const syncScreenWakeLock = setupScreenWakeLock();
 window.addEventListener("popstate", (event) => showScreen(event.state));
 if (window.history.state?.view) {
-  showScreen(window.history.state);
+  showScreen(window.history.state, true);
 } else {
   window.history.replaceState({ view: "title" }, "");
 }

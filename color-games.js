@@ -7,19 +7,22 @@ const colorGames = {
   colorMap: { build: buildColorMapRound, render: renderColorMapChoices, min: 1, max: 3, initial: 2, itemName: "외울 색" },
   memoryPairs: { build: buildMemoryPairsRound, render: renderMemoryPairs, min: 2, max: 5, initial: 3, itemName: "카드 짝", unit: "쌍" },
   colorPattern: { build: buildColorPatternRound, min: 2, max: 4, initial: 3 },
-  colorCode: { build: buildColorCodeRound, min: 2, max: 4, initial: 2 },
+  balloons: {
+    build: buildBalloonRound, render: renderBalloons, min: 1, max: 3, initial: 1,
+    itemName: "속도", levelLabels: ["느림", "보통", "빠름"],
+  },
   colorCriteria: { build: buildColorCriteriaRound, min: 3, max: 4, initial: 3 },
   colorPath: { build: buildColorPathRound, render: renderColorPath, min: 3, max: 5, initial: 3, itemName: "돌길", unit: "줄" },
   balanceDots: { build: buildBalanceDotsRound, check: checkBalanceDots, min: 3, max: 8, initial: 4, itemName: "맞출 개수" },
 };
 
 const colorGameShapes = [
-  { name: "동그라미", symbol: "●" },
-  { name: "네모", symbol: "■" },
-  { name: "세모", symbol: "▲" },
-  { name: "별", symbol: "★" },
-  { name: "달", symbol: "☾" },
-  { name: "하트", symbol: "♥" },
+  { name: "동그라미", path: "M50 9a41 41 0 1 1 0 82 41 41 0 1 1 0-82Z" },
+  { name: "네모", path: "M12 12H88V88H12Z" },
+  { name: "세모", path: "M50 8 95 87H5Z" },
+  { name: "별", path: "M50 5 64 34 96 38 73 61 79 93 50 78 21 93 27 61 4 38 36 34Z" },
+  { name: "달", path: "M64 8A43 43 0 1 0 92 68 37 37 0 0 1 64 8Z" },
+  { name: "하트", path: "M50 91C45 85 6 59 6 34 6 7 37 2 50 23 63 2 94 7 94 34 94 59 55 85 50 91Z" },
 ];
 
 const mapPositions = ["왼쪽 위", "오른쪽 위", "왼쪽 아래", "오른쪽 아래"];
@@ -45,20 +48,31 @@ function makeColorTile(color) {
 }
 
 function makeColorGameGlyph(shape, color) {
-  const glyph = document.createElement("span");
-  glyph.className = "color-game-glyph";
-  glyph.textContent = shape.symbol;
-  glyph.setAttribute("aria-hidden", "true");
-  if (color) glyph.style.color = color.value;
-  return glyph;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("class", "color-game-glyph");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", shape.path);
+  path.setAttribute("fill", color?.value ?? "none");
+  svg.append(path);
+  return svg;
+}
+
+function showColorPrompt(color, instruction) {
+  const name = document.createElement("strong");
+  name.className = "prompt-color";
+  name.style.color = color.value;
+  name.textContent = color.name;
+  prompt.replaceChildren(name, " " + instruction);
 }
 
 function buildBrownMoleRound() {
   const target = findColor("갈색");
   const distractions = ["노란색", "파란색"].map(findColor);
   state.colorGameRound = { target, distractions };
-  showColorGameBoard("color-strip", makeColorTile(target));
-  prompt.textContent = "갈색 두더지만 잡아요";
+  showColorPrompt(target, "두더지만 잡아 보세요");
   return Array.from({ length: 6 }, (_, index) => index);
 }
 
@@ -136,7 +150,7 @@ function buildMissingColorRound() {
   state.colorGameRound = { seen, missing };
   showColorGameBoard("color-strip", ...seen.map(makeColorTile));
   memoryReady.hidden = false;
-  prompt.textContent = "카드의 색깔을 기억해요";
+  prompt.textContent = "카드의 색깔을 기억해 보세요";
   return [];
 }
 
@@ -147,7 +161,7 @@ function buildColorMapRound() {
   const cells = grid.map((color, index) => ({ color, position: mapPositions[index], isTarget: color === target }));
   state.colorGameRound = { target, cells };
   memoryReady.hidden = false;
-  prompt.textContent = "어느 자리에 어떤 색이 있는지 기억해요";
+  prompt.textContent = "각 색깔의 위치를 기억해 보세요";
   return cells;
 }
 
@@ -158,12 +172,12 @@ function revealColorMemory(event) {
   if (state.game === "missingColor") {
     const { seen, missing } = state.colorGameRound;
     showColorGameBoard("color-strip", ...seen.filter((color) => color !== missing).map(makeColorTile));
-    prompt.textContent = "어떤 색이 사라졌나요?";
+    prompt.textContent = "사라진 색을 찾아 보세요";
     renderChoices(shuffle(seen.map((color) => makeChoice(color, color === missing))));
   } else {
     const { target, cells } = state.colorGameRound;
     showColorGameBoard("color-strip", makeColorTile(target));
-    prompt.textContent = `${target.name}은 어디에 있었나요?`;
+    prompt.textContent = `${target.name}이 있던 자리를 눌러 보세요`;
     renderChoices(cells);
   }
 
@@ -187,7 +201,7 @@ function renderColorMapChoices(cells) {
 
 function buildMemoryPairsRound() {
   const pairedColors = shuffle(distinctColors).slice(0, state.choiceCount);
-  prompt.textContent = "카드를 두 장씩 열어 같은 색을 찾아요";
+  prompt.textContent = "카드를 두 장씩 뒤집어 같은 색을 찾아 보세요";
   return shuffle([...pairedColors, ...pairedColors]);
 }
 
@@ -249,35 +263,50 @@ function buildColorPatternRound() {
   blank.className = "color-game-tile pattern-blank";
   blank.textContent = "?";
   showColorGameBoard("color-strip", ...shown, blank);
-  prompt.textContent = "빈칸에 들어갈 색을 골라요";
+  prompt.textContent = "빈칸에 들어갈 색을 골라 보세요";
   return shuffle(options.map((color) => makeChoice(color, color === pattern[length % pattern.length])));
 }
 
-function buildColorCodeRound() {
-  const clueColors = shuffle(distinctColors).slice(0, state.choiceCount);
-  const shapes = shuffle(colorGameShapes).slice(0, state.choiceCount);
-  const clue = randomInt(0, clueColors.length - 1);
-  const legend = document.createElement("div");
-  legend.className = "color-code-legend";
-  for (const [index, color] of clueColors.entries()) {
-    const key = document.createElement("div");
-    key.className = "color-code-key";
-    key.setAttribute("role", "img");
-    key.setAttribute("aria-label", `${color.name}은 ${shapes[index].name}`);
-    key.append(makeColorTile(color), makeColorGameGlyph(shapes[index]));
-    legend.append(key);
-  }
-  showColorGameBoard("color-code-board", makeColorTile(clueColors[clue]), legend);
-  prompt.textContent = `${clueColors[clue].name}에 맞는 그림을 골라요`;
-  return shuffle(shapes.map((shape, index) => ({ shape, isTarget: index === clue })));
+function buildBalloonRound() {
+  const palette = shuffle(dotPalette).slice(0, 3);
+  const target = palette[0];
+  showColorPrompt(target, "풍선을 터뜨려 보세요");
+  return shuffle(palette.map(color => makeChoice(color, color === target)));
+}
+
+function renderBalloons(balloons) {
+  const duration = [12, 9, 6][state.choiceCount - 1];
+  const phases = shuffle([0.29, 0.44, 0.59]);
+  const art = document.querySelector("#balloonArt");
+  balloons.forEach(({ color, isTarget }, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "balloon";
+    button.setAttribute("aria-label", color.name + " 풍선");
+    button.style.color = color.value;
+    button.style.animationDuration = duration + "s";
+    button.style.animationDelay = -duration * phases[index] + "s";
+    button.append(art.content.cloneNode(true));
+    button.addEventListener("click", () => {
+      if (state.waiting) return;
+      if (!isTarget) {
+        markWrong(button);
+        return;
+      }
+      button.classList.add("popped");
+      completeRound(800);
+    });
+    choices.append(button);
+  });
 }
 
 function buildColorCriteriaRound() {
   const [targetColor, otherColor] = shuffle(distinctColors);
   const [targetShape, otherShape] = shuffle(colorGameShapes);
   const cue = makeColorGameGlyph(targetShape);
-  showColorGameBoard("color-criteria-cue", makeColorTile(targetColor), cue);
-  prompt.textContent = `${targetColor.name} ${targetShape.name}, 어디 있나요?`;
+  showColorGameBoard("color-criteria-cue", cue);
+  const particle = (targetShape.name.charCodeAt(targetShape.name.length - 1) - 0xac00) % 28 ? "을" : "를";
+  showColorPrompt(targetColor, `${targetShape.name}${particle} 찾아 보세요`);
   return shuffle([
     { color: targetColor, shape: targetShape, isTarget: true },
     { color: targetColor, shape: otherShape, isTarget: false },
@@ -288,8 +317,7 @@ function buildColorCriteriaRound() {
 
 function buildColorPathRound() {
   const [target, ...otherColors] = shuffle(distinctColors);
-  showColorGameBoard("color-strip", makeColorTile(target));
-  prompt.textContent = `${target.name} 돌만 눌러 출발에서 도착까지 가요`;
+  showColorPrompt(target, "돌만 밟고 강을 건너 보세요");
 
   let column = randomInt(0, 2);
   const rows = Array.from({ length: state.choiceCount }, () => {
@@ -304,15 +332,15 @@ function buildColorPathRound() {
 function renderColorPath(rows) {
   choices.style.setProperty("--path-rows", rows.length);
   const start = document.createElement("div");
-  start.className = "path-bank";
+  start.className = "path-bank path-start";
   start.textContent = "출발";
-  const frog = document.createElement("span");
-  frog.className = "path-frog";
-  frog.textContent = "🐸";
-  frog.setAttribute("aria-hidden", "true");
+  const frog = document.querySelector("#pathFrog").content.firstElementChild.cloneNode(true);
   start.append(frog);
   choices.append(start);
 
+  const finish = document.createElement("div");
+  finish.className = "path-bank path-finish";
+  finish.textContent = "도착";
   const stoneRows = [];
   rows.forEach((row, index) => {
     const buttons = row.map((stone) => {
@@ -330,26 +358,24 @@ function renderColorPath(rows) {
         }
 
         button.classList.add("found");
-        button.append(frog);
         for (const used of stoneRows[index]) used.disabled = true;
         if (index === rows.length - 1) {
+          finish.append(frog);
           prompt.textContent = "개구리가 도착했어요!";
           completeRound();
         } else {
+          button.append(frog);
           for (const next of stoneRows[index + 1]) next.disabled = false;
           playCorrectSound();
         }
       });
-      choices.append(button);
       return button;
     });
+    // Start at the bottom (right on short screens), keeping each trio in order.
+    choices.prepend(...buttons);
     stoneRows.push(buttons);
   });
-
-  const finish = document.createElement("div");
-  finish.className = "path-bank";
-  finish.textContent = "도착";
-  choices.append(finish);
+  choices.prepend(finish);
 }
 
 function buildBalanceDotsRound() {
@@ -360,7 +386,7 @@ function buildBalanceDotsRound() {
   ]);
   state.colorGameRound = { groups };
   renderBalanceDots();
-  prompt.textContent = "점을 더해서 양쪽을 같게 맞춰요";
+  prompt.textContent = "점을 더해 양쪽 점의 개수를 맞춰 보세요";
   return groups.map(({ color }) => ({ color, label: `${color.name} 점 하나 더하기` }));
 }
 
