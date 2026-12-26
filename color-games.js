@@ -60,12 +60,12 @@ function makeColorGameGlyph(shape, color) {
   return svg;
 }
 
-function showColorPrompt(color, instruction) {
+function showColorPrompt(color, instruction, separator = " ") {
   const name = document.createElement("strong");
   name.className = "prompt-color";
   name.style.color = color.value;
   name.textContent = color.name;
-  prompt.replaceChildren(name, " " + instruction);
+  prompt.replaceChildren(name, separator + instruction);
 }
 
 function buildBrownMoleRound() {
@@ -177,7 +177,7 @@ function revealColorMemory(event) {
   } else {
     const { target, cells } = state.colorGameRound;
     showColorGameBoard("color-strip", makeColorTile(target));
-    prompt.textContent = `${target.name}이 있던 자리를 눌러 보세요`;
+    showColorPrompt(target, "이 있던 자리를 눌러 보세요", "");
     renderChoices(cells);
   }
 

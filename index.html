@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>놀이 미술</title>
-    <script src="theme.js?v=1.9.10"></script>
-    <link rel="stylesheet" href="styles.css?v=1.9.10" />
+    <script src="theme.js?v=2.0.0"></script>
+    <link rel="stylesheet" href="styles.css?v=2.0.0" />
   </head>
   <body>
     <section id="titleScreen" class="title-screen" aria-label="시작 화면">
@@ -28,7 +28,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v1.9.10</p>
+      <p class="version">v2.0.0</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -100,12 +100,6 @@
                 </svg>
               </span>
               <span>갈색 두더지 잡기</span>
-            </button>
-            <button class="game-select" type="button" data-game="wordColor">
-              <span class="menu-icon" aria-hidden="true">
-                <span class="menu-word-sample">초록</span>
-              </span>
-              <span>글자 색깔 찾기</span>
             </button>
           </div>
         </section>
@@ -283,6 +277,12 @@
               </span>
               <span>색깔 풍선 터뜨리기</span>
             </button>
+            <button class="game-select" type="button" data-game="wordColor">
+              <span class="menu-icon" aria-hidden="true">
+                <span class="menu-word-sample">초록</span>
+              </span>
+              <span>글자 색깔 찾기</span>
+            </button>
             <button class="game-select" type="button" data-game="colorCriteria">
               <span class="menu-icon" aria-hidden="true">
                 <svg viewBox="0 0 72 48" focusable="false">
@@ -325,7 +325,6 @@
     <main id="gameScreen" class="app" aria-live="polite" hidden>
       <header class="topbar">
         <div>
-          <p class="eyebrow">놀이 미술</p>
           <h1 id="gameTitle" tabindex="-1">같은 색깔 찾기</h1>
         </div>
         <button id="menuButton" class="tool-button" type="button" aria-label="게임 선택으로 돌아가기" title="게임 선택">
@@ -381,6 +380,7 @@
         </div>
       </header>
 
+      <p id="prompt" class="prompt">같은 색깔을 찾아 보세요</p>
       <section class="stage" aria-labelledby="prompt">
         <div class="target-wrap">
           <div id="wordColorModes" class="word-color-modes" role="group" aria-label="글자 색깔 게임 모드" hidden>
@@ -388,7 +388,6 @@
             <button type="button" data-mode="word" aria-pressed="false">색 이름</button>
             <button type="button" data-mode="alternate" aria-pressed="false">번갈아</button>
           </div>
-          <p id="prompt" class="prompt">같은 색깔을 찾아 보세요</p>
           <div id="targetCard" class="target-card" aria-label="찾아야 할 색깔">
             <div id="mixLayer" class="mix-layer" hidden>
               <div id="mixColorA" class="mix-color mix-color-a"></div>
@@ -494,11 +493,11 @@
           <div id="paintBowl" class="paint-bowl" hidden>
             <svg viewBox="0 0 200 138" aria-hidden="true">
               <ellipse cx="100" cy="121" rx="74" ry="10" fill="#263444" opacity=".12" />
-              <path d="M18 57h164c-6 40-31 61-82 61S24 97 18 57Z" fill="#e5edf5" />
-              <ellipse cx="100" cy="57" rx="82" ry="32" fill="#f7fbff" />
-              <ellipse id="bowlPaint" cx="100" cy="58" rx="73" ry="24" />
+              <path d="M18 57h164c-6 40-31 61-82 61S24 97 18 57Z" fill="#d9e8f8" stroke="#455a73" stroke-width="3" />
+              <ellipse cx="100" cy="57" rx="82" ry="32" fill="#f7fbff" stroke="#455a73" stroke-width="3" />
+              <ellipse id="bowlPaint" cx="100" cy="58" rx="73" ry="24" stroke="#5a6c82" stroke-width="1.5" />
               <path d="M59 52c9-5 24-8 40-8" fill="none" stroke="#fff" stroke-opacity=".76" stroke-linecap="round" />
-              <path d="M39 86c7 9 16 14 27 18" fill="none" stroke="#acbfd3" stroke-linecap="round" />
+              <path d="M39 86c7 9 16 14 27 18" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" />
               <ellipse class="paint-ripple" cx="100" cy="58" rx="32" ry="10" fill="none" stroke="#fff" stroke-width="2" />
               <path class="falling-paint-drop" d="M100 38c-4 7-9 12-9 17a9 9 0 0 0 18 0c0-5-5-10-9-17Z" stroke="#263444" stroke-width="1.5" />
             </svg>
@@ -578,7 +577,8 @@
       <svg viewBox="0 0 104 126" aria-hidden="true" focusable="false">
         <path class="flower-stem" d="M52 114V60m0 41C32 101 22 91 19 79c16 0 29 8 33 22Zm0 5c5-14 17-21 33-21-4 12-15 20-33 21Z" />
         <path class="flower-petals" d="M42 19c-3-15 23-15 20 0 14-8 27 12 12 19 16 2 11 24-4 22 4 16-18 22-23 7-10 12-29 1-22-13-16-1-15-24 1-25-4-13 10-21 16-10Z" />
-        <circle cx="51" cy="42" r="12" fill="#ffdc73" />
+        <circle cx="51" cy="42" r="13" fill="#ffdc73" />
+        <path d="M46 39v2m10-2v2m-8 5q3 3 6 0" />
       </svg>
     </template>
 
@@ -607,9 +607,12 @@
 
     <template id="basketIcon">
       <svg class="basket-icon" aria-hidden="true" viewBox="0 0 48 48">
-        <path d="m15 20 7-12m11 12L26 8" />
+        <path d="M11 21Q24 -9 37 21" stroke-width="4"/>
+        <path d="M16 12Q24 3 32 12" stroke="#d59c58" stroke-width="4"/>
         <path class="basket-body" d="M6 20h36l-5 19H11Z" />
-        <path class="basket-rim" d="M6 20h36v6H6Zm13 10v4m10-4v4" />
+        <rect x="4" y="18" width="40" height="7" rx="3" fill="var(--basket-color)"/>
+        <path d="M8 21h30" stroke="white" opacity=".5" stroke-width="2"/>
+        <path d="M16 29l1 6m7-6v6m8-6-1 6" opacity=".65"/>
       </svg>
     </template>
 
@@ -626,7 +629,7 @@
       </svg>
     </template>
 
-    <script src="color-games.js?v=1.9.10"></script>
-    <script src="script.js?v=1.9.10"></script>
+    <script src="color-games.js?v=2.0.0"></script>
+    <script src="script.js?v=2.0.0"></script>
   </body>
 </html>

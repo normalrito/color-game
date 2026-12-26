@@ -293,8 +293,9 @@ function playWrongSound() {
 function updateChoiceGrid(optionCount = state.choiceCount) {
   // The mixing lesson can show two source cards after revealing the result.
   const count = state.game === "compareDots" ? 2 : Math.max(2, optionCount);
-  const shortRow = state.game === "oddColor" || state.game === "numberOrder";
-  const columns = count <= 4 ? (shortRow ? count : 2) : count <= 9 ? 3 : 4;
+  const fixedMap = state.game === "colorMap" || state.game === "memoryPairs";
+  const columns = count <= 4 ? (fixedMap ? 2 : count) : count <= 9 ? 3 : 4;
+  stage.dataset.options = count;
   stage.style.setProperty("--choice-columns", columns);
   stage.style.setProperty("--choice-rows", Math.ceil(count / columns));
 }
@@ -412,7 +413,7 @@ function buildFindAllRound() {
 
   state.remainingTargets = targetTotal;
   setTarget(target);
-  prompt.textContent = `${target.name}을 모두 찾아 보세요`;
+  showColorPrompt(target, "을 모두 찾아 보세요", "");
   targetName.textContent = `${target.name} ${targetTotal}개`;
   return shuffle(round);
 }
@@ -583,7 +584,7 @@ function buildMouseRound() {
   mouseSample.replaceChildren(mouseIcon.content.cloneNode(true));
   targetName.hidden = true;
   mouseMotion.hidden = false;
-  prompt.textContent = `${mouseName(target)}를 잡아 보세요`;
+  showColorPrompt(target, "쥐를 잡아 보세요");
   state.choiceCount = Math.min(state.choiceCount, maximumChoices());
   updateLevelControls();
   const distractors = shuffle(colors.filter((color) => color !== target)).slice(0, state.choiceCount - 1);
@@ -597,7 +598,7 @@ function buildTapCountRound() {
   state.tapGoal = randomInt(1, maxGoal);
   state.tapCount = 0;
   setTarget(target, String(state.tapGoal));
-  prompt.textContent = `${target.name}을 ${state.tapGoal}번 눌러 보세요`;
+  showColorPrompt(target, `을 ${state.tapGoal}번 눌러 보세요`, "");
   return shuffle(selected.map((color) => makeChoice(color, color.name === target.name)));
 }
 
@@ -1509,6 +1510,8 @@ function startGame(game) {
   state.started = true;
   gameTitle.textContent = gameLabels[game];
   stage.dataset.game = game;
+  const customBoard = ["catchMouse", "brownMole", "balloons", "colorPath", "flowerGarden", "shadePaint"];
+  choices.classList.toggle("answer-grid", !customBoard.includes(game));
   stage.toggleAttribute("data-color-game", Boolean(colorGame));
   wordColorModes.hidden = game !== "wordColor";
   const choiceLabels = {
