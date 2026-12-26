@@ -914,7 +914,7 @@ h1 {
   border-radius: 48%;
   cursor: pointer;
   touch-action: manipulation;
-  animation: balloon-rise linear infinite;
+  animation: balloon-rise linear both;
 }
 
 .balloon svg {
@@ -925,12 +925,12 @@ h1 {
 }
 
 .balloon:active,
-.balloon:focus-visible,
 .choices:has(.popped) .balloon {
   animation-play-state: paused;
 }
 
 .balloon:focus-visible {
+  animation-name: none;
   outline: 3px solid var(--focus);
 }
 

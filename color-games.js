@@ -275,8 +275,8 @@ function buildBalloonRound() {
 }
 
 function renderBalloons(balloons) {
-  const duration = [12, 9, 6][state.choiceCount - 1];
-  const phases = shuffle([0.29, 0.44, 0.59]);
+  const baseDuration = [12, 9, 6][state.choiceCount - 1];
+  const phases = shuffle([0.34, 0.46, 0.58]);
   const art = document.querySelector("#balloonArt");
   balloons.forEach(({ color, isTarget }, index) => {
     const button = document.createElement("button");
@@ -284,8 +284,21 @@ function renderBalloons(balloons) {
     button.className = "balloon";
     button.setAttribute("aria-label", color.name + " 풍선");
     button.style.color = color.value;
-    button.style.animationDuration = duration + "s";
-    button.style.animationDelay = -duration * phases[index] + "s";
+    function startFlight(phase) {
+      const duration = baseDuration * (0.75 + Math.random() * 0.5);
+      button.style.animationDuration = duration + "s";
+      button.style.animationDelay = -duration * phase + "s";
+    }
+    startFlight(phases[index]);
+    button.addEventListener("animationend", event => {
+      if (event.target !== button || event.animationName !== "balloon-rise" || state.waiting) return;
+      // Restart only after leaving the board so a new duration never shifts a visible balloon.
+      const flight = button.getAnimations().find(animation => animation.animationName === "balloon-rise");
+      if (!flight) return;
+      startFlight(0);
+      flight.currentTime = 0;
+      flight.play();
+    });
     button.append(art.content.cloneNode(true));
     button.addEventListener("click", () => {
       if (state.waiting) return;
