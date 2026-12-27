@@ -849,12 +849,33 @@ h1 {
   display: none;
 }
 
-.stage[data-game="missingColor"]:has(.choices:empty) .target-wrap {
-  grid-column: 1 / -1;
+.stage[data-game="missingColor"] .color-strip {
+  width: min(100%, 760px);
+  --tile: clamp(56px, min(21vmin, 36cqh), 182px);
+  gap: clamp(5px, 1vmin, 12px);
 }
 
-.stage[data-game="missingColor"] .choices:empty {
-  display: none;
+.stage:is([data-game="missingColor"], [data-game="colorMap"]) > :is(.choices, .memory-ready) {
+  grid-area: -2 / -2;
+}
+
+.memory-placeholder, .map-cell.empty-cell {
+  display: grid;
+  place-items: center;
+  background: #e9eef4;
+  color: #66768d;
+  border: 2px dashed #aab9cb;
+  box-shadow: none;
+  cursor: default;
+}
+
+.map-cell.empty-cell::after {
+  content: "–";
+}
+
+.memory-placeholder, .map-cell.empty-cell, .color-strip .pattern-blank {
+  font-size: clamp(24px, 6vmin, 52px);
+  font-weight: 900;
 }
 
 .color-game-board {
@@ -894,8 +915,16 @@ h1 {
 }
 
 .text-button.memory-ready {
-  width: auto;
-  padding-inline: 14px;
+  place-self: center;
+  z-index: 1;
+  width: clamp(52px, 10vmin, 78px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #1666cd;
+  color: white;
+  box-shadow: 0 3px 8px #16294255;
 }
 
 .choice.map-cell,
@@ -1244,8 +1273,9 @@ h1 {
 }
 
 .target-card.sequence-card {
-  width: min(100%, 420px);
-  height: min(90px, var(--target-size));
+  width: min(100%, 760px);
+  --step-size: min(21vmin, 38cqh, 156px);
+  height: auto;
   aspect-ratio: auto;
   border: 0;
   box-shadow: none;
@@ -1263,7 +1293,7 @@ h1 {
   display: grid;
   place-items: center;
   flex: 1 1 0;
-  max-width: 70px;
+  max-width: var(--step-size);
   min-width: 0;
   aspect-ratio: 1;
   border: 4px solid var(--swatch-edge);
@@ -1439,9 +1469,7 @@ h1 {
   stroke-width: 1.6;
 }
 
-.stage[data-game="catchMouse"] .target-meta {
-  width: min(224px, 66%);
-}
+.stage[data-game="catchMouse"] .target-meta { display: none; }
 
 .mouse-motion {
   display: grid;
@@ -1472,16 +1500,23 @@ h1 {
 }
 
 .stage[data-game="catchMouse"] .choices {
+  --fence: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cg%20stroke%3D%22%23976442%22%20stroke-width%3D%221.4%22%20fill%3D%22%23e5b47c%22%3E%3Cpath%20d%3D%22M8%204h80v8H8zM8%2084h80v8H8zM4%208h8v80H4zM84%208h8v80h-8z%22%2F%3E%3Cpath%20d%3D%22M14%206h68M14%2086h68M6%2014v68M86%2014v68%22%20stroke%3D%22%23ffe3ae%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%221%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%228%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2281%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2288%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2281%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%2288%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%2241%22%20y%3D%221%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%228%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%2241%22%20y%3D%2281%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2288%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2241%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2248%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2241%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2c78d%22%2F%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%2248%22%20r%3D%222%22%20fill%3D%22%23ad7952%22%20stroke%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --meadow: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2024%22%3E%3Cpath%20fill%3D%22%238fbd73%22%20d%3D%22M8%2022Q6%2017%200%2014q7-1%2010%204l2-11%202%2011q4-6%208-5l-5%209zm30-5-4-6%206%203%202-8%201%208%207-4-6%207Z%22%2F%3E%3Cpath%20d%3D%22M26%2022V12%22%20stroke%3D%22%2395bd79%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M26%2011c-11%201-6-9-2-5%200-8%209-6%205%200%208-4%207%207%200%205-1%206-7%205-3%200%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%229%22%20r%3D%222.6%22%20fill%3D%22%23e3b658%22%2F%3E%3C%2Fsvg%3E");
   position: relative;
+  background-size: 52px 21px;
   overflow: clip;
   display: block;
   width: min(100%, 640px);
   height: 100%;
   min-height: var(--mouse-board-min);
   max-height: 460px;
-  border: 1px solid #c8d9d0;
-  border-radius: 18px;
-  background: #edf5ee;
+  border: 13px solid transparent;
+  border-image: var(--fence) 16 round;
+  background-color: var(--lawn, #edf6de);
+  background-clip: padding-box;
+  background-image: var(--meadow), var(--meadow);
+  background-position: 2% 98%, 98% 2%;
+  background-repeat: no-repeat;
   justify-self: center;
 }
 
@@ -1973,33 +2008,71 @@ h1 {
 
 .controls {
   display: grid;
-  --step-space: clamp(6px, 2.8vw, 28px);
-  grid-template-columns: 44px var(--step-space) 44px minmax(60px, 92px) 44px var(--step-space) 44px;
+  grid-template-columns: 1fr 52px clamp(36px, 9vmin, 96px) 52px 1fr;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.simple-controls {
-  grid-template-columns: 44px;
-}
+#settingsButton { justify-self: start; }
+#prevButton { grid-column: 2; }
+#nextButton { grid-column: 4; }
+#prevButton, #nextButton { width: 52px; }
+#prevButton:disabled { opacity: .38; cursor: default; }
 
-.simple-controls:has(#flowerModes:not([hidden])) {
-  grid-template-columns: auto 44px;
-  gap: 18px;
+#gameSettings {
+  width: min(352px, 94vw);
+  max-height: 94dvh;
+  padding: clamp(12px, 3.5vmin, 24px);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 14px 48px #142a4533;
 }
-
-#flowerModes button {
-  min-width: 64px;
+#gameSettings::backdrop { background: #11223866; }
+#gameSettings form, #paintSetting {
+  display: grid;
+  gap: clamp(10px, 2.5vmin, 20px);
 }
-
-#levelDown {
-  grid-column: 3;
+#gameSettings header, #sequenceSetting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 800;
 }
-
-.controls:not(.simple-controls) #nextButton {
-  grid-column: 7;
+#settingsTitle { outline: none; margin: 0; font-size: 1.25rem; }
+#gameSettings .word-color-modes button {
+  flex: 1;
+  min-height: 44px;
+  white-space: nowrap;
+}
+#levelControls {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  justify-items: center;
+  align-items: center;
+}
+#levelControls .level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+}
+#levelName { font-size: .95rem; }
+#levelLabel { font-size: 1.15rem; }
+#gameSettings .mouse-motion { width: 100%; }
+#applySettings {
+  padding: 12px;
+  min-height: 46px;
+  border: none;
+  border-radius: 12px;
+  font-weight: 800;
+  color: var(--action-ink);
+  background: var(--action-bg);
+  cursor: pointer;
+}
+@media (max-width: 390px) {
+  .game-tools { gap: 2px; }
 }
 
 .icon-button,
@@ -2437,9 +2510,75 @@ h1 {
   }
 }
 
+.path-frog.happy { overflow: visible; }
+.path-frog:not(.happy) .happy-face,
+.path-frog.happy .frog-face { display: none; }
+
+@media (orientation: portrait) {
+  .stage[data-game="colorPath"] .choices {
+    width: min(100%, 56cqh, 600px);
+    height: 100%;
+    --bank: clamp(44px, 9cqh, 94px);
+    grid-template-rows: var(--bank) repeat(var(--path-rows), minmax(0, 1fr)) var(--bank);
+  }
+  .choice.path-stone {
+    height: 100%;
+    min-height: 0;
+  }
+  .path-frog, .path-bank .path-frog {
+    width: min(90%, 8cqh, 88px);
+    height: clamp(26px, 13cqw, 66px);
+    max-height: 94%;
+  }
+}
+
+.stage[data-game="flowerGarden"] {
+  container-type: size;
+}
+
+.flower-bed {
+  --rows: 1;
+  --space: calc(100cqh - 150px);
+  width: min(100%, 680px);
+}
+
+.flower-bed:not([data-count="3"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  --rows: 2;
+}
+
+.flower-bed .flower-button svg {
+  max-width: 210px;
+  max-height: max(38px, (var(--space) / var(--rows)) - 14px);
+}
+
+.flower-bed:has(.color-game-tile) svg {
+  max-height: max(38px, (var(--space) / var(--rows)) - 18px - clamp(26px, 5vmin, 40px));
+}
+
+@media (orientation: portrait) {
+  .flower-bed[data-count="6"] { --rows: 3; }
+}
+
+@media (orientation: landscape) {
+  .flower-bed[data-count="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-height: 499px) and (orientation: landscape) {
-  .flower-button svg {
-    max-height: max(70px, 100dvh - 225px);
+  .flower-bed { --space: calc(100cqh - 38px); }
+  .flower-bed .flower-button {
+    position: relative;
+  }
+  .flower-bed .flower-button .color-game-tile {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 20px;
+  }
+  .flower-bed .flower-button svg {
+    max-height: max(34px, (var(--space) / var(--rows)) - 14px);
   }
 }
 
@@ -2632,8 +2771,7 @@ h1 {
 }
 
 :root[data-theme="dark"] .stage[data-game="catchMouse"] .choices {
-  border-color: #597066;
-  background: #293932;
+  --lawn: #293932;
 }
 
 :root[data-theme="dark"] .mouse-motion input {

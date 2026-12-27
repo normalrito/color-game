@@ -4,7 +4,7 @@ const colorGames = {
     itemName: "속도", levelLabels: ["느림", "보통", "빠름"],
   },
   missingColor: { build: buildMissingColorRound, min: 2, max: 4, initial: 3, itemName: "색 카드" },
-  colorMap: { build: buildColorMapRound, render: renderColorMapChoices, min: 1, max: 3, initial: 2, itemName: "외울 색" },
+  colorMap: { build: buildColorMapRound, check: checkColorMap, render: renderColorMapChoices, min: 1, max: 3, initial: 2, itemName: "외울 색" },
   memoryPairs: { build: buildMemoryPairsRound, render: renderMemoryPairs, min: 2, max: 5, initial: 3, itemName: "카드 짝", unit: "쌍" },
   colorPattern: { build: buildColorPatternRound, min: 2, max: 4, initial: 3 },
   balloons: {
@@ -94,7 +94,7 @@ function renderMoles(positions) {
         if (!hole.classList.contains("wrong")) markWrong(hole);
         return;
       }
-      window.clearTimeout(state.moleTimer);
+      cancelTimeout(state.moleTimer);
       hole.classList.add("caught");
       hideMoles();
       completeRound(700);
@@ -124,12 +124,12 @@ function renderMoles(positions) {
       hole.setAttribute("aria-label", (index + 1) + "번 구멍 " + color.name + " 두더지");
       hole.classList.add("has-mole");
     }
-    state.moleTimer = window.setTimeout(() => {
+    state.moleTimer = roundTimeout(() => {
       hideMoles();
-      state.moleTimer = window.setTimeout(showMoles, pace.pause + randomInt(-100, 150));
+      state.moleTimer = roundTimeout(showMoles, pace.pause + randomInt(-100, 150));
     }, pace.visible + randomInt(-100, 200));
   }
-  state.moleTimer = window.setTimeout(showMoles, randomInt(400, 650));
+  state.moleTimer = roundTimeout(showMoles, randomInt(400, 650));
 }
 
 function buildMissingColorRound() {
@@ -139,7 +139,7 @@ function buildMissingColorRound() {
   showColorGameBoard("color-strip", ...seen.map(makeColorTile));
   memoryReady.hidden = false;
   prompt.textContent = "카드의 색깔을 기억해 보세요";
-  return [];
+  return seen;
 }
 
 function buildColorMapRound() {
@@ -148,6 +148,10 @@ function buildColorMapRound() {
   const grid = shuffle([...seen, ...Array(4 - seen.length).fill(null)]);
   const cells = grid.map((color, index) => ({ color, position: mapPositions[index], isTarget: color === target }));
   state.colorGameRound = { target, cells };
+  const cue = document.createElement("span");
+  cue.className = "color-game-tile pattern-blank";
+  cue.textContent = "?";
+  showColorGameBoard("color-strip", cue);
   memoryReady.hidden = false;
   prompt.textContent = "각 색깔의 위치를 기억해 보세요";
   return cells;
@@ -159,8 +163,12 @@ function revealColorMemory(event) {
 
   if (state.game === "missingColor") {
     const { seen, missing } = state.colorGameRound;
-    playMotion(colorGameBoard, [{ transform: "scale(1)" }, { transform: "scale(.7)", opacity: 0 }], 200, () => {
-      showColorGameBoard("color-strip", ...seen.filter((color) => color !== missing).map(makeColorTile));
+    const tile = colorGameBoard.children[seen.indexOf(missing)];
+    playMotion(tile, [{ transform: "scale(1)" }, { transform: "scale(.7)", opacity: 0 }], 200, () => {
+      tile.classList.add("pattern-blank");
+      tile.removeAttribute("style");
+      tile.setAttribute("aria-label", "사라진 색");
+      tile.textContent = "?";
       prompt.textContent = "사라진 색을 찾아 보세요";
       renderChoices(shuffle(seen.map((color) => makeChoice(color, color === missing))));
       speak(prompt.textContent);
@@ -190,6 +198,30 @@ function renderColorMapChoices(cells) {
     button.addEventListener("click", () => checkAnswer(cell, button));
     choices.append(button);
   }
+}
+
+function checkColorMap(cell, button) {
+  function reveal(item, tile) {
+    if (item.color) showSwatch(tile, item.color.value);
+    else tile.classList.add("empty-cell");
+    tile.setAttribute("aria-label", item.position + ", " + (item.color?.name ?? "빈칸"));
+  }
+  reveal(cell, button);
+  if (!cell.isTarget) {
+    markWrong(button);
+    state.waiting = true;
+    state.memoryPairTimer = roundTimeout(() => {
+      button.removeAttribute("style");
+      button.classList.remove("empty-cell");
+      button.setAttribute("aria-label", cell.position);
+      state.waiting = false;
+    }, 620);
+    return;
+  }
+  state.colorGameRound.cells.forEach((item, i) => reveal(item, choices.children[i]));
+  button.classList.add("correct");
+  popItem(button);
+  completeRound(1300);
 }
 
 function buildMemoryPairsRound() {
@@ -240,7 +272,7 @@ function renderMemoryPairs(cardColors) {
       }
 
       playWrongSound();
-      state.memoryPairTimer = window.setTimeout(() => {
+      state.memoryPairTimer = roundTimeout(() => {
         for (const card of [first, { button, label }]) {
           card.button.textContent = "?";
           flip(card.button);
@@ -286,7 +318,7 @@ function renderBalloons(balloons) {
     button.setAttribute("aria-label", color.name + " 풍선");
     button.style.color = color.value;
     function startFlight(phase) {
-      const duration = baseDuration * (0.75 + Math.random() * 0.5);
+      const duration = baseDuration * (0.75 + roundRandom() * 0.5);
       button.style.animationDuration = duration + "s";
       button.style.animationDelay = -duration * phase + "s";
     }
@@ -378,7 +410,11 @@ function renderColorPath(rows) {
           if (index === rows.length - 1) {
             jumpTo(finish, () => {
               prompt.textContent = "개구리가 도착했어요!";
-              completeRound();
+              frog.classList.add("happy");
+              playMotion(frog, [0, -15, 0, -10, 0].map(y => ({
+                transform: "translateY(" + y + "px) scale(" + (y ? 1.12 : 1) + ")"
+              })), 680);
+              completeRound(1150);
             });
           } else {
             state.waiting = false;
