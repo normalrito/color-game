@@ -18,7 +18,7 @@ const gameLabels = {
   findAll: "같은 색 모두 찾기",
   oddColor: "다른 색 하나 찾기",
   catchMouse: "색깔 쥐 잡기",
-  brownMole: "갈색 두더지 잡기",
+  brownMole: "색깔 두더지 잡기",
   wordColor: "글자 색깔 찾기",
   tapCount: "숫자만큼 누르기",
   sequence: "색깔 순서 따라 하기",
@@ -113,6 +113,8 @@ const state = {
   colorGameRound: null,
   memoryPairTimer: null,
   moleTimer: null,
+  lastMoleColor: null,
+  flowerMode: "free",
   remainingTargets: 0,
   tapGoal: 0,
   tapCount: 0,
@@ -125,6 +127,7 @@ const state = {
   nextNumber: 1,
   flowerColor: flowerPalette[0],
   paintedFlowers: 0,
+  paintFlying: false,
   paintBase: paintBasePalette[0],
   paintDrops: 0,
   paintShade: 0,
@@ -169,6 +172,7 @@ const mouseSpeedInput = document.querySelector("#mouseSpeed");
 const mouseSpeedValue = document.querySelector("#mouseSpeedValue");
 const fruitArt = document.querySelector("#fruitArt");
 const fruitShapes = fruitArt.querySelectorAll("[data-fruit]");
+const flowerModes = document.querySelector("#flowerModes");
 const flowerBed = document.querySelector("#flowerBed");
 const flowerArt = document.querySelector("#flowerArt");
 const paintBowl = document.querySelector("#paintBowl");
@@ -748,30 +752,193 @@ function buildFruitRound() {
   return shuffle([makeChoice(answer, true), ...distractors.map((color) => makeChoice(color, false))]);
 }
 
+// Track short animations so navigation never finishes an action in another round.
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const roundMotions = new Set();
+function playMotion(element, frames, duration, finish, cleanup) {
+  if (reducedMotion.matches || !element.animate) {
+    cleanup?.();
+    finish?.();
+    return;
+  }
+  const animation = element.animate(frames, { duration, easing: "ease-in-out" });
+  const stop = () => {
+    roundMotions.delete(stop);
+    animation.onfinish = null;
+    animation.cancel();
+    cleanup?.();
+  };
+  roundMotions.add(stop);
+  animation.onfinish = () => {
+    stop();
+    finish?.();
+  };
+}
+
+function centerOf(element) {
+  const rect = element.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width };
+}
+
+function popItem(element) {
+  playMotion(element, [{ transform: "scale(.82)" }, { transform: "scale(1.09)" }, { transform: "scale(1)" }], 240);
+}
+
+function flyColor(origin, destination, color, finish, basket = false) {
+  const from = centerOf(origin);
+  const to = centerOf(destination);
+  const size = Math.min(from.width, basket ? 112 : 64);
+  const block = document.createElement("div");
+  block.className = "flying-block";
+  block.style.cssText = `left:${from.x}px;top:${from.y}px;width:${size}px;background:${color.value}`;
+  document.body.append(block);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const scale = Math.min(1, to.width * (basket ? .22 : .95) / size);
+  const arc = Math.min(62, Math.hypot(dx, dy) / 5, from.y / 3);
+  const pose = (x, y, k) => ({ transform: `translate(-50%,-50%) translate(${x}px,${y}px) scale(${k})` });
+  playMotion(block, [
+    pose(0, 0, basket ? from.width / size : 1),
+    pose(dx * .55, dy * .55 - arc, (1 + scale) / 2),
+    pose(dx, dy, scale)
+  ], basket ? 390 : 280, finish, () => block.remove());
+}
+
+let paintDrag = null;
+function cancelPaintDrag() {
+  if (!paintDrag) return;
+  const { swatch, pointer, drop, flower } = paintDrag;
+  paintDrag = null;
+  if (swatch.hasPointerCapture(pointer)) swatch.releasePointerCapture(pointer);
+  flower?.classList.remove("snap");
+  drop?.remove();
+}
+
+function nearestFlower(x, y) {
+  let best = null;
+  let closest = Infinity;
+  for (const flower of flowerBed.children) {
+    const rect = flower.getBoundingClientRect();
+    const dx = x - (rect.left + rect.width / 2);
+    const dy = y - (rect.top + rect.height / 2);
+    const distance = Math.hypot(dx, dy);
+    const margin = Math.min(48, rect.width * .4);
+    if (Math.abs(dx) <= rect.width / 2 + margin && Math.abs(dy) <= rect.height / 2 + margin && distance < closest) {
+      best = flower;
+      closest = distance;
+    }
+  }
+  return best;
+}
+
+function enablePaintDrag(swatch, color) {
+  let suppressClick = false;
+  swatch.addEventListener("click", event => {
+    if (paintDrag || (suppressClick && event.detail)) return;
+    state.flowerColor = color;
+    for (const item of choices.children) item.setAttribute("aria-pressed", String(item === swatch));
+  });
+  swatch.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || paintDrag || state.paintFlying) return;
+    suppressClick = false;
+    swatch.setPointerCapture(event.pointerId);
+    paintDrag = { swatch, pointer: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  swatch.addEventListener("pointermove", event => {
+    const drag = paintDrag;
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const { clientX: x, clientY: y } = event;
+    if (!drag.drop) {
+      if (Math.hypot(x - drag.x, y - drag.y) < 8) return;
+      suppressClick = true;
+      drag.drop = document.createElement("div");
+      drag.drop.className = "drag-paint";
+      drag.drop.style.backgroundColor = color.value;
+      document.body.append(drag.drop);
+    }
+    drag.drop.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+    const flower = nearestFlower(x, y);
+    if (flower !== drag.flower) {
+      drag.flower?.classList.remove("snap");
+      drag.flower = flower;
+      flower?.classList.add("snap");
+    }
+  });
+  swatch.addEventListener("pointerup", event => {
+    if (paintDrag?.pointer !== event.pointerId) return;
+    const { drop } = paintDrag;
+    paintDrag = null;
+    if (!drop) return;
+    const flower = nearestFlower(event.clientX, event.clientY);
+    flowerBed.querySelector(".snap")?.classList.remove("snap");
+    const accepted = flower && acceptsPaint(flower, color);
+    const to = centerOf(accepted ? flower.querySelector(".flower-petals") : swatch);
+    const from = centerOf(drop);
+    state.paintFlying = true;
+    playMotion(drop, [
+      { transform: drop.style.transform },
+      { transform: `translate(${to.x}px,${to.y}px) translate(-50%,-50%) scale(${accepted ? .46 : .85})` }
+    ], Math.min(300, 130 + Math.hypot(to.x - from.x, to.y - from.y) / 3),
+    () => { if (accepted) paintFlower(flower, color); },
+    () => { state.paintFlying = false; drop.remove(); });
+  });
+  for (const name of ["pointercancel", "lostpointercapture"]) {
+    swatch.addEventListener(name, event => {
+      if (paintDrag?.pointer === event.pointerId) cancelPaintDrag();
+    });
+  }
+}
+
+flowerModes.addEventListener("click", event => {
+  const mode = event.target.dataset.mode;
+  if (!mode || state.flowerMode === mode) return;
+  state.flowerMode = mode;
+  renderRound();
+});
+
 function buildFlowerRound() {
   state.flowerColor = flowerPalette[0];
   state.paintedFlowers = 0;
   targetCard.hidden = true;
   flowerBed.hidden = false;
   flowerBed.replaceChildren();
-  prompt.textContent = "꽃을 톡 눌러 칠해 보세요";
+  const goal = state.flowerMode === "goal";
+  for (const mode of flowerModes.children) mode.setAttribute("aria-pressed", String(mode.dataset.mode === state.flowerMode));
+  const targets = shuffle(flowerPalette);
+  prompt.textContent = goal ? "꽃 위의 색과 같게 칠해 보세요" : "물감을 끌거나 톡 눌러 꽃을 칠해 보세요";
   targetName.textContent = `0 / ${flowerCount}송이`;
-  for (let index = 1; index <= flowerCount; index += 1) {
+  for (let i = 0; i < flowerCount; i++) {
     const flower = document.createElement("button");
     flower.type = "button";
     flower.className = "flower-button";
-    const label = `${index}번 꽃`;
-    flower.setAttribute("aria-label", label);
+    flower.dataset.label = `${i + 1}번 꽃`;
+    flower.setAttribute("aria-label", flower.dataset.label + (goal ? ", " + targets[i].name : ""));
+    if (goal) {
+      flower.dataset.goal = targets[i].name;
+      flower.append(makeColorTile(targets[i]));
+    }
     flower.append(flowerArt.content.cloneNode(true));
-    flower.addEventListener("click", () => paintFlower(flower, label));
+    flower.addEventListener("click", () => {
+      if (!state.paintFlying && !paintDrag && acceptsPaint(flower, state.flowerColor)) paintFlower(flower, state.flowerColor);
+    });
     flowerBed.append(flower);
   }
   return flowerPalette.map((color) => makeChoice(color, false));
 }
 
-function paintFlower(flower, label) {
-  flower.style.setProperty("--petal-color", state.flowerColor.value);
-  flower.setAttribute("aria-label", `${label}, ${state.flowerColor.name}`);
+function acceptsPaint(flower, color) {
+  if (!flower.dataset.goal) return true;
+  if (flower.classList.contains("is-painted")) return false;
+  if (flower.dataset.goal === color.name) return true;
+  markWrong(flower);
+  return false;
+}
+
+function paintFlower(flower, color) {
+  flower.style.setProperty("--petal-color", color.value);
+  flower.setAttribute("aria-label", flower.dataset.label + ", " + color.name);
+  const art = flower.querySelector("svg");
+  playMotion(art, ["scale(.92)", "scale(1.08) rotate(-6deg)", "rotate(4deg)", "none"].map(transform => ({ transform })), 370);
   if (flower.classList.contains("is-painted")) return;
   flower.classList.add("is-painted");
   state.paintedFlowers += 1;
@@ -779,7 +946,7 @@ function paintFlower(flower, label) {
   if (state.paintedFlowers === flowerCount) {
     prompt.textContent = "꽃밭 완성!";
     completeRound(null);
-  }
+  } else if (flower.dataset.goal) playCorrectSound();
 }
 
 function buildShadePaintRound() {
@@ -1001,12 +1168,7 @@ function renderChoices(roundChoices) {
     if (state.game === "flowerGarden") {
       button.classList.add("flower-swatch");
       button.setAttribute("aria-pressed", String(choice.color === state.flowerColor));
-      button.addEventListener("click", () => {
-        state.flowerColor = choice.color;
-        for (const swatch of choices.children) {
-          swatch.setAttribute("aria-pressed", String(swatch === button));
-        }
-      });
+      enablePaintDrag(button, choice.color);
     } else {
       button.addEventListener("click", () => checkAnswer(choice, button));
     }
@@ -1062,6 +1224,9 @@ function renderRound() {
 }
 
 function cancelRoundAdvance() {
+  cancelPaintDrag();
+  for (const stop of roundMotions) stop();
+  targetCard.classList.remove("in-flight");
   window.clearTimeout(state.nextTimer);
   state.nextTimer = null;
   window.clearTimeout(state.paintDropTimer);
@@ -1113,6 +1278,15 @@ function checkMatchOne(choice, button) {
     return;
   }
 
+  if (state.game === "colorPattern") {
+    const blank = colorGameBoard.querySelector(".pattern-blank");
+    state.waiting = true;
+    flyColor(button, blank, choice.color, () => {
+      blank.replaceWith(makeColorTile(choice.color));
+      completeRound();
+    });
+    return;
+  }
   button.classList.add("correct");
   completeRound();
 }
@@ -1150,6 +1324,7 @@ function checkTapCount(choice, button) {
   playCorrectSound();
   prompt.textContent = `${state.tapCount} / ${state.tapGoal}`;
   targetCount.textContent = `${state.tapGoal - state.tapCount}`;
+  popItem(targetCount);
 
   if (state.tapCount >= state.tapGoal) {
     completeRound();
@@ -1164,6 +1339,7 @@ function checkSequence(choice, button) {
 
   state.sequenceStep += 1;
   renderSequence();
+  flyColor(button, sequenceStrip.children[state.sequenceStep - 1], choice.color);
   if (state.sequenceStep === state.sequence.length) {
     button.classList.add("correct");
     completeRound();
@@ -1181,6 +1357,7 @@ function checkNumberOrder(choice, button) {
   button.classList.add("number-done");
   button.disabled = true;
   const completedStep = numberFlow.children[state.nextNumber - 1];
+  flyColor(button, completedStep.querySelector(".colored-number"), choice.color);
   completedStep.removeAttribute("aria-current");
   completedStep.classList.add("number-done");
   state.nextNumber += 1;
@@ -1202,14 +1379,31 @@ function checkBasket(choice, button) {
     return;
   }
 
-  state.basketStep += 1;
-  if (state.basketStep === basketRoundSize) {
-    targetName.textContent = `${basketRoundSize} / ${basketRoundSize}`;
-    button.classList.add("correct");
-    completeRound();
-  } else {
-    showBasketCard();
-  }
+  state.waiting = true;
+  targetCard.classList.add("in-flight");
+  flyColor(targetCard, button, choice.color, () => {
+    targetCard.classList.remove("in-flight");
+    const basket = button.querySelector("svg");
+    const count = basket.querySelectorAll(".basket-block").length;
+    const block = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    block.setAttribute("class", "basket-block");
+    block.setAttribute("x", [11, 21, 30, 16, 26][count]);
+    block.setAttribute("y", count < 3 ? 12 : 5);
+    block.setAttribute("width", 8);
+    block.setAttribute("height", 8);
+    block.setAttribute("rx", 1.5);
+    basket.insertBefore(block, basket.querySelector(".basket-body"));
+    popItem(basket);
+    state.basketStep += 1;
+    if (state.basketStep === basketRoundSize) {
+      targetName.textContent = `${basketRoundSize} / ${basketRoundSize}`;
+      button.classList.add("correct");
+      completeRound();
+    } else {
+      state.waiting = false;
+      showBasketCard();
+    }
+  }, true);
 }
 
 function checkFruit(choice, button) {
@@ -1218,6 +1412,18 @@ function checkFruit(choice, button) {
     return;
   }
 
+  const source = centerOf(button);
+  const bounds = fruitArt.getBoundingClientRect();
+  const x = Math.max(0, Math.min(100, (source.x - bounds.left) / bounds.width * 100));
+  const y = Math.max(0, Math.min(100, (source.y - bounds.top) / bounds.height * 100));
+  const painted = fruitArt.querySelector("[data-fruit]:not([hidden])");
+  const outline = painted.cloneNode(true);
+  outline.removeAttribute("data-fruit");
+  for (const fill of outline.querySelectorAll(".fruit-fill")) fill.style.fill = "white";
+  painted.before(outline);
+  playMotion(painted, [0, 150].map(radius => ({
+    clipPath: `circle(${radius}% at ${x}% ${y}%)`
+  })), 440, null, () => outline.remove());
   fruitArt.style.setProperty("--fruit-color", choice.color.value);
   fruitArt.classList.add("painted");
   const label = targetName.textContent;
@@ -1308,6 +1514,7 @@ function updateLevelControls() {
   const itemNames = { catchMouse: "쥐", numberOrder: "숫자", compareDots: "색 점" };
   const colorGame = colorGames[state.game];
   const itemName = colorGame?.itemName ?? itemNames[state.game] ?? "선택지";
+  flowerModes.hidden = state.game !== "flowerGarden";
   levelDown.hidden = simplePaint;
   levelUp.hidden = simplePaint;
   levelName.parentElement.hidden = simplePaint;
@@ -1585,6 +1792,8 @@ sequenceToggle.addEventListener("click", () => {
 });
 mouseSpeedInput.addEventListener("input", () => setMouseSpeed(mouseSpeedInput.valueAsNumber));
 window.addEventListener("resize", resizeMouseBoard);
+window.addEventListener("resize", cancelPaintDrag);
+window.addEventListener("blur", cancelPaintDrag);
 startButton.addEventListener("click", () => openScreen({ view: "menu" }));
 gameButtons.forEach((button) => {
   button.addEventListener("click", () => openScreen({ view: "game", game: button.dataset.game }));

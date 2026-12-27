@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>놀이 미술</title>
-    <script src="theme.js?v=2.0.3"></script>
-    <link rel="stylesheet" href="styles.css?v=2.0.3" />
+    <script src="theme.js?v=2.1.0"></script>
+    <link rel="stylesheet" href="styles.css?v=2.1.0" />
   </head>
   <body>
     <section id="titleScreen" class="title-screen" aria-label="시작 화면">
@@ -28,7 +28,7 @@
         </span>
       </h1>
       <button id="startButton" class="start-button" type="button">시작하기</button>
-      <p class="version">v2.0.3</p>
+      <p class="version">v2.1.0</p>
     </section>
 
     <section id="menuScreen" class="title-screen menu-screen" aria-label="게임 선택 화면" hidden>
@@ -94,12 +94,12 @@
               <span class="menu-icon" aria-hidden="true">
                 <svg viewBox="0 0 72 48" focusable="false">
                   <ellipse cx="36" cy="38" rx="25" ry="6" fill="#c79977" />
-                  <path d="M19 37V24a17 17 0 0 1 34 0v13c-10 5-24 5-34 0Z" fill="#99694f" />
+                  <path d="M19 37V24a17 17 0 0 1 34 0v13c-10 5-24 5-34 0Z" fill="#79bdf3" />
                   <ellipse cx="36" cy="29" rx="9" ry="6" fill="#f7d7b9" />
                   <path d="M29 22h.1m14 0h.1m-9 5h4" stroke-width="3" />
                 </svg>
               </span>
-              <span>갈색 두더지 잡기</span>
+              <span>색깔 두더지 잡기</span>
             </button>
           </div>
         </section>
@@ -575,6 +575,10 @@
         <button id="levelUp" class="icon-button" type="button" aria-label="선택지 늘리기">
           +
         </button>
+        <div id="flowerModes" class="word-color-modes" role="group" aria-label="꽃밭 놀이 방식" hidden>
+          <button type="button" data-mode="free" aria-pressed="true">자유</button>
+          <button type="button" data-mode="goal" aria-pressed="false">목표</button>
+        </div>
         <button id="nextButton" class="text-button" type="button" aria-label="다음 문제">
           <span class="button-icon" aria-hidden="true">▶</span>
           <span class="button-label">다음 문제</span>
@@ -661,6 +665,7 @@
         <path class="mole-fur" d="M11 53V34C11 17 22 8 36 8s25 9 25 26v19c-11 5-39 5-50 0Z" />
         <path d="M29 10c2-4 4-5 7-6m-1 5c3-3 6-3 8-3" />
         <ellipse class="mole-muzzle" cx="36" cy="37" rx="14" ry="10" />
+        <path class="mole-closed" d="M22 29q3-5 6 0m16 0q3-5 6 0"/>
         <circle cx="25" cy="28" r="2" fill="#27212a" stroke="none" />
         <circle cx="47" cy="28" r="2" fill="#27212a" stroke="none" />
         <ellipse cx="36" cy="33" rx="4.5" ry="3" fill="#50343a" stroke="none" />
@@ -669,7 +674,7 @@
       </svg>
     </template>
 
-    <script src="color-games.js?v=2.0.3"></script>
-    <script src="script.js?v=2.0.3"></script>
+    <script src="color-games.js?v=2.1.0"></script>
+    <script src="script.js?v=2.1.0"></script>
   </body>
 </html>

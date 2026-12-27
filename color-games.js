@@ -1,6 +1,6 @@
 const colorGames = {
   brownMole: {
-    build: buildBrownMoleRound, render: renderBrownMoles, min: 1, max: 3, initial: 1,
+    build: buildMoleRound, render: renderMoles, min: 1, max: 3, initial: 1,
     itemName: "속도", levelLabels: ["느림", "보통", "빠름"],
   },
   missingColor: { build: buildMissingColorRound, min: 2, max: 4, initial: 3, itemName: "색 카드" },
@@ -68,80 +68,68 @@ function showColorPrompt(color, instruction, separator = " ") {
   prompt.replaceChildren(name, separator + instruction);
 }
 
-function buildBrownMoleRound() {
-  const target = findColor("갈색");
-  const distractions = ["노란색", "파란색"].map(findColor);
-  state.colorGameRound = { target, distractions };
+function buildMoleRound() {
+  const palette = [...distinctColors, findColor("갈색")];
+  const target = shuffle(palette.filter(color => color !== state.lastMoleColor))[0];
+  state.lastMoleColor = target;
+  state.colorGameRound = { target, distractions: palette.filter(color => color !== target) };
   showColorPrompt(target, "두더지만 잡아 보세요");
   return Array.from({ length: 6 }, (_, index) => index);
 }
 
-function renderBrownMoles(positions) {
+function renderMoles(positions) {
   const { target, distractions } = state.colorGameRound;
   const pace = molePaces[state.choiceCount - 1];
-  let active = null;
-  let previousIndex = -1;
-  let otherMolesInRow = 0;
-  const holes = positions.map((index) => {
+  const active = new Map();
+  let previous = -1;
+  const holes = positions.map(index => {
     const hole = document.createElement("button");
     hole.type = "button";
     hole.className = "mole-hole";
-    hole.setAttribute("aria-label", `${index + 1}번 빈 구멍`);
+    hole.setAttribute("aria-label", (index + 1) + "번 빈 구멍");
     hole.append(moleArt.content.cloneNode(true));
     hole.addEventListener("click", () => {
-      if (state.waiting || active?.index !== index) return;
-      if (active.color !== target) {
+      if (state.waiting || !active.has(index)) return;
+      if (active.get(index) !== target) {
         if (!hole.classList.contains("wrong")) markWrong(hole);
         return;
       }
-
       window.clearTimeout(state.moleTimer);
-      state.moleTimer = null;
-      hideMole();
-      completeRound(800, () => {
-        cancelRoundAdvance();
-        showMole();
-      });
+      hole.classList.add("caught");
+      hideMoles();
+      completeRound(700);
     });
     choices.append(hole);
     return hole;
   });
 
-  function schedule(callback, delay) {
+  function hideMoles() {
+    for (const index of active.keys()) {
+      holes[index].classList.remove("has-mole", "wrong");
+      holes[index].setAttribute("aria-label", (index + 1) + "번 빈 구멍");
+    }
+    active.clear();
+  }
+
+  function showMoles() {
+    const first = shuffle(positions.filter(i => i !== previous))[0];
+    previous = first;
+    const others = shuffle(positions.filter(i => i !== first)).slice(0, randomInt(1, 2));
+    const colors = shuffle(distractions);
+    active.set(first, target);
+    others.forEach((index, i) => active.set(index, colors[i]));
+    for (const [index, color] of active) {
+      const hole = holes[index];
+      hole.style.setProperty("--mole-color", color.value);
+      hole.setAttribute("aria-label", (index + 1) + "번 구멍 " + color.name + " 두더지");
+      hole.classList.add("has-mole");
+    }
     state.moleTimer = window.setTimeout(() => {
-      state.moleTimer = null;
-      callback();
-    }, delay);
+      hideMoles();
+      state.moleTimer = window.setTimeout(showMoles, pace.pause + randomInt(-100, 150));
+    }, pace.visible + randomInt(-100, 200));
   }
-
-  function hideMole() {
-    const { index } = active;
-    holes[index].classList.remove("has-mole", "wrong");
-    holes[index].setAttribute("aria-label", `${index + 1}번 빈 구멍`);
-    active = null;
-  }
-
-  function showMole() {
-    const firstMole = previousIndex < 0;
-    const index = firstMole
-      ? randomInt(0, holes.length - 1)
-      : (previousIndex + randomInt(1, holes.length - 1)) % holes.length;
-    const isTarget = firstMole || otherMolesInRow === 2 || randomInt(0, 1) === 0;
-    const color = isTarget ? target : distractions[randomInt(0, distractions.length - 1)];
-    previousIndex = index;
-    otherMolesInRow = isTarget ? 0 : otherMolesInRow + 1;
-    active = { index, color };
-
-    holes[index].style.setProperty("--mole-color", color.value);
-    holes[index].setAttribute("aria-label", `${index + 1}번 구멍 ${color.name} 두더지`);
-    holes[index].classList.add("has-mole");
-    schedule(() => {
-      hideMole();
-      schedule(showMole, pace.pause);
-    }, pace.visible);
-  }
-
-  schedule(showMole, 750);
+  state.moleTimer = window.setTimeout(showMoles, randomInt(400, 650));
 }
 
 function buildMissingColorRound() {
@@ -171,9 +159,14 @@ function revealColorMemory(event) {
 
   if (state.game === "missingColor") {
     const { seen, missing } = state.colorGameRound;
-    showColorGameBoard("color-strip", ...seen.filter((color) => color !== missing).map(makeColorTile));
-    prompt.textContent = "사라진 색을 찾아 보세요";
-    renderChoices(shuffle(seen.map((color) => makeChoice(color, color === missing))));
+    playMotion(colorGameBoard, [{ transform: "scale(1)" }, { transform: "scale(.7)", opacity: 0 }], 200, () => {
+      showColorGameBoard("color-strip", ...seen.filter((color) => color !== missing).map(makeColorTile));
+      prompt.textContent = "사라진 색을 찾아 보세요";
+      renderChoices(shuffle(seen.map((color) => makeChoice(color, color === missing))));
+      speak(prompt.textContent);
+      if (event.detail === 0) choices.querySelector("button")?.focus();
+    });
+    return;
   } else {
     const { target, cells } = state.colorGameRound;
     showColorGameBoard("color-strip", makeColorTile(target));
@@ -206,6 +199,12 @@ function buildMemoryPairsRound() {
 }
 
 function renderMemoryPairs(cardColors) {
+  function flip(card) {
+    playMotion(card, [
+      { transform: "perspective(500px) rotateY(-88deg)" },
+      { transform: "perspective(500px) rotateY(0)" }
+    ], 210);
+  }
   let firstCard = null;
   let found = 0;
   cardColors.forEach((color, index) => {
@@ -219,6 +218,7 @@ function renderMemoryPairs(cardColors) {
       if (state.waiting || state.memoryPairTimer !== null || button.disabled || firstCard?.button === button) return;
 
       showSwatch(button, color.value);
+      flip(button);
       button.textContent = "";
       button.setAttribute("aria-label", `${label}, ${color.name}`);
       if (!firstCard) {
@@ -243,6 +243,7 @@ function renderMemoryPairs(cardColors) {
       state.memoryPairTimer = window.setTimeout(() => {
         for (const card of [first, { button, label }]) {
           card.button.textContent = "?";
+          flip(card.button);
           card.button.style.removeProperty("background-color");
           card.button.style.removeProperty("background-image");
           card.button.setAttribute("aria-label", card.label);
@@ -372,23 +373,40 @@ function renderColorPath(rows) {
 
         button.classList.add("found");
         for (const used of stoneRows[index]) used.disabled = true;
-        if (index === rows.length - 1) {
-          finish.append(frog);
-          prompt.textContent = "개구리가 도착했어요!";
-          completeRound();
-        } else {
-          button.append(frog);
-          for (const next of stoneRows[index + 1]) next.disabled = false;
-          playCorrectSound();
-        }
+        state.waiting = true;
+        jumpTo(button, () => {
+          if (index === rows.length - 1) {
+            jumpTo(finish, () => {
+              prompt.textContent = "개구리가 도착했어요!";
+              completeRound();
+            });
+          } else {
+            state.waiting = false;
+            for (const next of stoneRows[index + 1]) next.disabled = false;
+            playCorrectSound();
+          }
+        });
       });
       return button;
     });
-    // Start at the bottom (right on short screens), keeping each trio in order.
+    // Start at the bottom (right in landscape), keeping each trio in order.
     choices.prepend(...buttons);
     stoneRows.push(buttons);
   });
   choices.prepend(finish);
+
+  function jumpTo(destination, landed) {
+    const from = centerOf(frog);
+    destination.append(frog);
+    const to = centerOf(frog);
+    const dx = from.x - to.x;
+    const dy = from.y - to.y;
+    playMotion(frog, [
+      { transform: `translate(${dx}px,${dy}px)` },
+      { transform: `translate(${dx / 2}px,${dy / 2 - 24}px) scale(1.22)` },
+      { transform: "translate(0,0)" }
+    ], 260, landed);
+  }
 }
 
 function buildBalanceDotsRound() {
@@ -426,6 +444,7 @@ function checkBalanceDots(choice, button) {
 
   selected.count += 1;
   renderBalanceDots();
+  popItem(colorGameBoard.children[groups.indexOf(selected)].lastElementChild);
   if (selected.count === other.count) {
     prompt.textContent = "점 개수가 같아졌어요!";
     button.classList.add("correct");
