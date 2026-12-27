@@ -738,6 +738,7 @@ function buildFruitRound() {
   fruitArt.removeAttribute("hidden");
   fruitArt.setAttribute("aria-label", label);
   fruitArt.style.removeProperty("--fruit-color");
+  fruitArt.classList.remove("painted");
   for (const shape of fruitShapes) {
     shape.toggleAttribute("hidden", shape.dataset.fruit !== fruit.id);
   }
@@ -955,6 +956,11 @@ function renderChoices(roundChoices) {
   clearMice();
   choices.innerHTML = "";
 
+  if (state.game === "mixColors" && state.choiceCount <= 1) {
+    renderMixSourceCards();
+    return;
+  }
+
   const colorGame = colorGames[state.game];
   if (colorGame) updateChoiceGrid(roundChoices.length);
   if (colorGame?.render) {
@@ -1089,10 +1095,7 @@ function revealMixResult() {
   state.mixRevealed = true;
   setMixTarget(state.mixRecipe, true);
   prompt.textContent = `${state.target.name}이 되었어요`;
-  if (state.game === "mixColors" && state.choiceCount <= 1) {
-    renderMixSourceCards();
-  }
-  playCorrectSound();
+  if (state.choiceCount <= 1) playCorrectSound();
   speak(prompt.textContent);
 }
 
@@ -1216,6 +1219,7 @@ function checkFruit(choice, button) {
   }
 
   fruitArt.style.setProperty("--fruit-color", choice.color.value);
+  fruitArt.classList.add("painted");
   const label = targetName.textContent;
   fruitArt.setAttribute("aria-label", `${choice.color.name}으로 칠한 ${label}`);
   targetName.textContent = `${choice.color.name} ${label}`;
@@ -1231,7 +1235,7 @@ function checkMixColors(choice, button) {
 
   button.classList.add("correct");
   revealMixResult();
-  completeRound();
+  completeRound(2000);
 }
 
 function checkAnswer(choice, button) {

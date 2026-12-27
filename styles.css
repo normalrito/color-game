@@ -663,41 +663,108 @@ h1 {
   border: 6px solid var(--swatch-edge);
   border-radius: 50% 46% 48% 43%;
   box-shadow: inset 0 -6px #0001, var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.mix-color::after,
+.mix-result::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 14% 6% at 35% 15%, #fffa 50%, transparent 70%),
+    radial-gradient(circle at 19% 26%, #fff9 2%, transparent 3%),
+    radial-gradient(circle at 42% 36%, transparent 56%, #16264b1a 74%);
+  transform: rotate(-18deg);
 }
 
 .mix-color-a {
+  --travel: calc(50% + var(--mix-gap) / 2);
   background: var(--mix-a);
 }
 
 .mix-color-b {
+  --travel: calc(-50% - var(--mix-gap) / 2);
   background: var(--mix-b);
 }
 
 .mix-result {
   position: absolute;
-  inset: auto;
   left: 50%;
   top: 50%;
   background: var(--mix-result);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.68);
-  transition:
-    opacity 280ms ease,
-    transform 280ms ease;
+  transform: translate(-50%, -50%) scale(1.14);
 }
 
-.target-card.mix-revealed .mix-color-a {
-  animation: mix-left 420ms ease forwards;
+.mix-ribbons {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
 }
 
-.target-card.mix-revealed .mix-color-b {
-  animation: mix-right 420ms ease forwards;
+.mix-revealed .mix-color {
+  animation: paint-join 760ms ease-in-out forwards;
 }
 
-.target-card.mix-revealed .mix-result {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1.18);
-  transition-delay: 260ms;
+.mix-revealed .mix-result {
+  animation: paint-spread 920ms 140ms both;
+}
+
+.mix-revealed .mix-ribbons {
+  animation: paint-stir 1100ms 180ms ease-in-out both;
+}
+
+@keyframes paint-join {
+  0% { transform: translateX(0); }
+  25%, 55% { opacity: 1; border-color: transparent; box-shadow: none; }
+  85%, 100% {
+    transform: translateX(var(--travel)) scale(.93);
+    opacity: 0;
+    border-color: transparent;
+    box-shadow: none;
+  }
+}
+
+@keyframes paint-spread {
+  0% { transform: translate(-50%, -50%) scale(.05, .22); opacity: 0; border-color: transparent; box-shadow: none; }
+  24% { opacity: 1; }
+  55% { transform: translate(-50%, -50%) scale(1.12, .98); border-color: transparent; box-shadow: none; }
+  100% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
+}
+
+@keyframes paint-stir {
+  0% { transform: rotate(-60deg); opacity: 0; }
+  27% { opacity: 1; }
+  45% { opacity: .95; }
+  100% { transform: rotate(245deg) scale(.82); opacity: 0; }
+}
+
+/* Reserve space for the original colors so revealing the lesson never moves the paint. */
+.stage[data-game="mixColors"][data-options="2"]:has(.source-card) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  --target-size: min(43cqw, 52cqh, 260px);
+  --stage-gap: clamp(6px, 2vmin, 20px);
+}
+
+.stage[data-game="mixColors"] .choices:has(.source-card) {
+  width: min(48%, 48cqh, 260px);
+}
+
+.stage:has(.mix-card:not(.mix-revealed)) .source-card {
+  visibility: hidden;
+}
+
+.stage:has(.mix-revealed) .source-card {
+  animation: source-appear 240ms 860ms backwards;
+}
+
+@keyframes source-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .target-name {
@@ -782,11 +849,10 @@ h1 {
   display: none;
 }
 
-.stage:is([data-game="missingColor"], [data-game="mixColors"]):has(.choices:empty) .target-wrap {
+.stage[data-game="missingColor"]:has(.choices:empty) .target-wrap {
   grid-column: 1 / -1;
 }
 
-.stage[data-game="mixColors"] .choices:empty,
 .stage[data-game="missingColor"] .choices:empty {
   display: none;
 }
@@ -1225,7 +1291,7 @@ h1 {
   width: 94%;
   height: 94%;
   stroke: #1d2433;
-  stroke-width: 3.5;
+  stroke-width: 3.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1235,8 +1301,29 @@ h1 {
 }
 
 .fruit-fill {
-  fill: var(--fruit-color, #ffffff);
-  transition: fill 220ms ease;
+  fill: url(#fruitPaint) white;
+}
+
+#fruitPaint stop {
+  stop-color: var(--fruit-color, white);
+}
+
+#fruitPaint .fruit-light {
+  stop-color: color-mix(in srgb, var(--fruit-color, white) 68%, white);
+}
+
+#fruitPaint .fruit-shadow {
+  stop-color: color-mix(in srgb, var(--fruit-color, white) 83%, var(--fruit-shade, white));
+}
+
+.fruit-art.painted {
+  --fruit-shade: #451833;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fruit-art.painted #fruitPaint stop {
+    transition: stop-color 280ms ease;
+  }
 }
 
 .fruit-leaf {
@@ -1245,6 +1332,25 @@ h1 {
 
 .fruit-detail {
   fill: none;
+  stroke-width: 3;
+}
+
+.fruit-shine {
+  fill: none;
+  stroke: white;
+  stroke-width: 6;
+  opacity: .8;
+}
+
+.melon-stripe {
+  fill: none;
+  stroke-width: 7;
+  stroke: #254836;
+}
+
+.berry-crown {
+  fill: #324467;
+  stroke-width: 2;
 }
 
 .fruit-seed {
@@ -1756,6 +1862,16 @@ h1 {
     display: none;
   }
 
+  .mix-revealed .mix-color,
+  .mix-revealed .mix-result,
+  .mix-revealed .mix-ribbons,
+  .stage:has(.mix-revealed) .source-card {
+    animation: none;
+  }
+
+  .mix-revealed .mix-color { opacity: 0; }
+  .mix-revealed .mix-result { opacity: 1; }
+
   .flower-petals,
   #bowlPaint,
   .mole-art {
@@ -1958,19 +2074,7 @@ h1 {
   }
 }
 
-@keyframes mix-left {
-  100% {
-    transform: translateX(calc(50% + var(--mix-gap) / 2));
-    opacity: 0;
-  }
-}
 
-@keyframes mix-right {
-  100% {
-    transform: translateX(calc(-50% - var(--mix-gap) / 2));
-    opacity: 0;
-  }
-}
 
 @media (max-width: 719px), (max-height: 499px) {
   .topbar {
@@ -2180,23 +2284,35 @@ h1 {
   .stage[data-game="shadePaint"] .paint-bowl {
     width: min(100%, max(90px, 100dvh - 225px));
   }
+}
 
+@media (orientation: landscape) {
   .stage[data-game="colorPath"] .choices {
+    --bank-width: clamp(44px, 9cqw, 94px);
     grid-auto-flow: column;
-    grid-template-columns: 30px repeat(var(--path-rows), minmax(0, 1fr)) 30px;
+    grid-template-columns: var(--bank-width) repeat(var(--path-rows), minmax(0, 1fr)) var(--bank-width);
     grid-template-rows: repeat(3, minmax(44px, 1fr));
-    width: min(100%, 720px);
+    width: min(100%, 960px);
+    height: min(100%, 47cqw, 450px);
+    min-height: 152px;
+  }
+
+  .choice.path-stone {
+    height: 100%;
   }
 
   .path-bank {
     grid-column: auto;
     grid-row: 1 / -1;
-    writing-mode: vertical-rl;
+    flex-direction: column;
+    font-size: clamp(1rem, 2.4cqw, 1.4rem);
+    white-space: nowrap;
   }
 
+  .path-frog,
   .path-bank .path-frog {
-    writing-mode: horizontal-tb;
-    width: 29px;
+    width: min(90%, 7cqw, 72px);
+    height: clamp(26px, 12cqh, 54px);
   }
 }
 
